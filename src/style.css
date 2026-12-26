@@ -49,4 +49,6 @@
 
 .pickup{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);background:#185d9b;color:#fff;border:1px solid #ffffff66;border-radius:14px;min-height:48px;padding:0 18px;font-weight:800;letter-spacing:.5px;touch-action:none}
 .pickup:active{background:#e58b24}
-@media(max-width:600px){.pickup{bottom:96px;min-height:42px;padding:0 12px;font-size:10px}}
+@media(max-width:600px){.pickup{bottom:96px;min-height:42px;padding:0 12px;font-size:10px}.attribution{max-width:calc(100vw - 20px);white-space:normal;text-align:center;line-height:1.2}}
+
+@media(max-width:340px){.controls{left:8px;right:8px}.left-cluster{gap:8px}.wheel{width:80px;height:80px}.wheel-disc{width:62px;height:62px;border-width:8px}.gearbox button{width:36px;height:34px}.pedals{gap:6px}.pedals button{width:64px;min-width:64px;height:58px;padding:0 4px;font-size:9px}}
