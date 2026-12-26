@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { stepVehicle, applyDamage } from './physics/vehicle.js';
 import { steerFromDrag, gearDisplay } from './physics/controls.js';
 import { getRoadSegments } from './world/osm-roads.js';
-import { buildRoadGraph, nearestEdge, pointAt } from './world/road-graph.js';
+import { buildRoadGraph, nearestEdge, pointAt, roadLanePosition } from './world/road-graph.js';
 import { buildRoadRibbons, buildIntersectionPatches, buildCenterDashes } from './world/road-geometry.js';
 import { placeProps } from './world/props.js';
 import { createSignals, signalState } from './traffic/signals.js';
 import { createTraffic, stepTraffic } from './traffic/ai-vehicles.js';
+import { getWorldPOIs } from './world/world-pois.js';
+import { getSettlementMissions, nearestSettlement } from './world/missions.js';
 import './style.css';
 
 const mount = document.querySelector('#game');
@@ -99,6 +101,15 @@ let graph = null;
 let signals = null;
 let traffic = null;
 let busStops = [];
+let worldPOIs = [];
+let settlements = [];
+let fuelStations = [];
+let poiLabels = [];
+let missionOptions = [];
+let missionOriginId = null;
+let activeMission = null;
+let missionLine = null;
+let wallet = 0;
 let spawn = { x: 0, z: 0, heading: 0 };
 let mapReady = false;
 
@@ -144,6 +155,176 @@ function addRoads(geojson) {
     spawn = { x: mid.x, z: mid.z, heading: mid.heading };
   }
   return true;
+}
+
+function makePoiLabel(text, color = '#102333') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  ctx.roundRect(5, 5, 502, 86, 18);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text.slice(0, 32), 256, 49, 470);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(Math.max(7, Math.min(20, text.length * 0.42)), 1.9, 1);
+  return sprite;
+}
+
+function addWorldMarkers(pois) {
+  const stationCanopy = new THREE.MeshStandardMaterial({ color: 0xe7e7e7, roughness: 0.8 });
+  const stationTrim = new THREE.MeshStandardMaterial({ color: 0x1d5da8, roughness: 0.6 });
+  const pumpMaterial = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.5 });
+  const signMaterial = new THREE.MeshStandardMaterial({ color: 0xd52c24, roughness: 0.7 });
+  const busStopMaterial = new THREE.MeshStandardMaterial({ color: 0x2369a8, roughness: 0.7 });
+  let roadLabels = 0;
+  for (const poi of pois) {
+    if (poi.category === 'settlement') {
+      const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.8, 8), new THREE.MeshLambertMaterial({ color: 0xf2c94c }));
+      marker.position.set(poi.x, 1.4, poi.z);
+      scene.add(marker);
+      const label = makePoiLabel(poi.name, '#173b2b');
+      label.position.set(poi.x, 7, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 4200 });
+    } else if (poi.category === 'fuel') {
+      const station = new THREE.Group();
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(8, 0.35, 5), stationCanopy);
+      canopy.position.y = 4.2;
+      station.add(canopy);
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.42, 0.35), stationTrim);
+      fascia.position.set(0, 4.0, -2.4);
+      station.add(fascia);
+      for (const x of [-3.3, 3.3]) for (const z of [-1.8, 1.8]) {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4, 0.18), stationTrim);
+        pillar.position.set(x, 2, z);
+        station.add(pillar);
+      }
+      for (const x of [-1.7, 0, 1.7]) {
+        const pump = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.45, 0.65), pumpMaterial);
+        pump.position.set(x, 0.72, 0);
+        station.add(pump);
+        const display = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.04), new THREE.MeshBasicMaterial({ color: 0x142b36 }));
+        display.position.set(x, 1.05, -0.34);
+        station.add(display);
+        const hose = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: 0x222222 }));
+        hose.position.set(x + 0.36, 0.8, 0);
+        station.add(hose);
+      }
+      station.position.set(poi.x, 0, poi.z);
+      scene.add(station);
+      const label = makePoiLabel(poi.brand ? `${poi.name} · ${poi.brand}` : poi.name, '#174c8a');
+      label.position.set(poi.x, 7.1, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 1200 });
+    } else if (poi.category === 'bus_stop') {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 6), busStopMaterial);
+      post.position.set(poi.x, 1.2, poi.z);
+      scene.add(post);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 0.12), busStopMaterial);
+      board.position.set(poi.x, 2.15, poi.z);
+      scene.add(board);
+      const label = makePoiLabel(poi.name, '#174c8a');
+      label.position.set(poi.x, 4.2, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 350 });
+    } else if (poi.category === 'road' && roadLabels < 140) {
+      roadLabels++;
+      const label = makePoiLabel(poi.name, '#3d4145');
+      label.position.set(poi.x, 4.5, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 260 });
+    } else if (poi.category === 'food') {
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), signMaterial);
+      marker.position.set(poi.x, 0.8, poi.z);
+      scene.add(marker);
+      const label = makePoiLabel(poi.name, '#8b3d12');
+      label.position.set(poi.x, 4, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 500 });
+    }
+  }
+}
+
+function refreshMissionOptions() {
+  if (!graph || !settlements.length || !hud.missionSelect) return;
+  const nearest = nearestSettlement(settlements, bus.position.x, bus.position.z);
+  if (!nearest || nearest.distance > 18000) {
+    if (missionOriginId === null) return;
+    missionOriginId = null;
+    hud.missionSelect.innerHTML = '<option value="">No mapped town nearby</option>';
+    hud.missionSelect.disabled = true;
+    hud.startMission.disabled = true;
+    hud.missionStatus.textContent = 'Drive closer to a mapped town or village to find route missions.';
+    return;
+  }
+  if (missionOriginId === nearest.place.id) return;
+  missionOriginId = nearest.place.id;
+  missionOptions = getSettlementMissions(graph, settlements, nearest.place, { maxDistance: 160000, limit: 10 });
+  hud.missionSelect.innerHTML = '';
+  for (const mission of missionOptions) {
+    const option = document.createElement('option');
+    option.value = mission.id;
+    option.textContent = `${mission.title} · ${(mission.distance / 1000).toFixed(1)} km`;
+    hud.missionSelect.appendChild(option);
+  }
+  hud.missionSelect.disabled = missionOptions.length === 0;
+  hud.startMission.disabled = missionOptions.length === 0;
+  hud.missionStatus.textContent = missionOptions.length
+    ? `Start from mapped settlement: ${nearest.place.name}. Routes follow connected OSM roads.`
+    : `No connected destination found from ${nearest.place.name} in this downloaded map chunk.`;
+}
+
+function startSelectedMission() {
+  const mission = missionOptions.find((item) => item.id === hud.missionSelect.value) || missionOptions[0];
+  if (!mission || !graph) return;
+  activeMission = mission;
+  if (missionLine) { scene.remove(missionLine); missionLine.geometry.dispose(); missionLine.material.dispose(); }
+  const positions = [];
+  mission.edgeIds.forEach((edgeId, i) => {
+    const edge = graph.edges[edgeId];
+    if (!edge) return;
+    const points = mission.nodeIds[i] === edge.a ? edge.points : [...edge.points].reverse();
+    points.forEach((point, j) => {
+      if (i > 0 && j === 0) return;
+      positions.push(new THREE.Vector3(point[0], 0.32, point[1]));
+    });
+  });
+  const geometry = new THREE.BufferGeometry().setFromPoints(positions);
+  missionLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xffd54a, linewidth: 3 }));
+  scene.add(missionLine);
+  hud.missionStatus.textContent = `Driving to ${mission.destination.name} · ${(mission.distance / 1000).toFixed(1)} km`;
+}
+
+function updateMissionProgress() {
+  if (!activeMission || !graph) return;
+  const destination = activeMission.destination;
+  if (Math.hypot(destination.x - bus.position.x, destination.z - bus.position.z) < 45) {
+    wallet += Math.round(250 + activeMission.distance * 0.035);
+    hud.cashValue.textContent = `WALLET ₹${wallet.toLocaleString('en-IN')}`;
+    hud.missionStatus.textContent = `MISSION COMPLETE · Arrived at ${destination.name}. Fare added to wallet.`;
+    activeMission = null;
+    return;
+  }
+  const found = nearestEdge(graph, bus.position.x, bus.position.z);
+  const index = found ? activeMission.edgeIds.indexOf(found.edge.id) : -1;
+  let remaining = Math.hypot(destination.x - bus.position.x, destination.z - bus.position.z);
+  if (index >= 0) {
+    const edge = found.edge;
+    const forward = activeMission.nodeIds[index] === edge.a;
+    remaining = forward ? edge.length - found.s : found.s;
+    for (let i = index + 1; i < activeMission.edgeIds.length; i++) remaining += graph.edges[activeMission.edgeIds[i]].length;
+  }
+  hud.missionStatus.textContent = `TO ${destination.name.toUpperCase()} · ${(remaining / 1000).toFixed(1)} KM REMAINING`;
 }
 
 function instancedMesh(geometry, material, count, { shadows = false } = {}) {
@@ -359,6 +540,11 @@ const hud = {
   reset: document.querySelector('#reset'),
   wheel: document.querySelector('#wheel-disc'),
   gearbox: document.querySelector('#gearbox'),
+  location: document.querySelector('#location'),
+  missionSelect: document.querySelector('#mission-select'),
+  startMission: document.querySelector('#start-mission'),
+  missionStatus: document.querySelector('#mission-status'),
+  cashValue: document.querySelector('#cash-value'),
 };
 
 function toggleCamera() { cameraMode = (cameraMode + 1) % 2; }
@@ -407,9 +593,14 @@ function resetBus() {
 }
 
 function refuel() {
+  const station = fuelStations.reduce((best, poi) => {
+    const distance = Math.hypot(poi.x - bus.position.x, poi.z - bus.position.z);
+    return distance < (best?.distance ?? Infinity) ? { poi, distance } : best;
+  }, null);
+  if (!station || station.distance > 28 || Math.abs(vehicle.speed) > 0.5) return;
   vehicle = { ...vehicle, fuel: 100 };
   hud.refuel.classList.add('hidden');
-  hud.notice.textContent = 'Fuel refilled';
+  hud.notice.textContent = `Fuel refilled at mapped station: ${station.poi.name}`;
 }
 
 addEventListener('keydown', (e) => {
@@ -433,6 +624,7 @@ hud.indLeft.addEventListener('click', () => setIndicator('left'));
 hud.indRight.addEventListener('click', () => setIndicator('right'));
 hud.refuel.addEventListener('click', refuel);
 hud.reset.addEventListener('click', resetBus);
+hud.startMission?.addEventListener('click', startSelectedMission);
 for (const button of hud.gearbox.querySelectorAll('button')) {
   button.addEventListener('click', () => setGear(button.dataset.gear));
 }
@@ -470,16 +662,24 @@ if (wheelEl) {
 
 // ----------------------------------------------------------------- loading
 try {
-  const response = await fetch('/data/indore-roads.geojson');
+  let response = await fetch('/data/world.geojson');
+  if (!response.ok) response = await fetch('/data/indore-world.geojson');
+  if (!response.ok) response = await fetch('/data/indore-roads.geojson');
   if (response.ok) {
-    mapReady = addRoads(await response.json());
+    const worldData = await response.json();
+    mapReady = addRoads(worldData);
+    worldPOIs = getWorldPOIs(worldData);
+    settlements = worldPOIs.filter((poi) => poi.category === 'settlement');
+    fuelStations = worldPOIs.filter((poi) => poi.category === 'fuel');
+    addWorldMarkers(worldPOIs);
+    refreshMissionOptions();
   }
 } catch (error) {
   console.warn('Indore OSM data is not installed yet.', error);
 }
 resetBus();
 if (mapReady) {
-  hud.notice.textContent = 'Indore OpenStreetMap roads loaded · Data © OpenStreetMap contributors (ODbL)';
+  hud.notice.textContent = `OpenStreetMap loaded · ${settlements.length} named settlements · ${fuelStations.length} mapped fuel stations`;
   setTimeout(() => { hud.notice.textContent = ''; }, 6000);
 } else {
   hud.notice.textContent = 'Prototype ready. Run npm run map:indore to download real Indore roads.';
@@ -513,6 +713,14 @@ function animate(now) {
   bus.rotation.y += yawRate * dt;
   const forward = new THREE.Vector3(Math.sin(bus.rotation.y), 0, -Math.cos(bus.rotation.y));
   bus.position.addScaledVector(forward, vehicle.speed * dt);
+  if (graph) {
+    const laneTarget = roadLanePosition(graph, bus.position.x, bus.position.z, bus.rotation.y, 2.7);
+    if (laneTarget && !laneTarget.offRoad) {
+      const correction = Math.min(1, dt * 5.5);
+      bus.position.x += (laneTarget.x - bus.position.x) * correction;
+      bus.position.z += (laneTarget.z - bus.position.z) * correction;
+    }
+  }
 
   // Lights and indicators.
   brakeMaterial.emissive.setHex(input.brake ? 0xff2211 : 0x000000);
@@ -582,8 +790,19 @@ function animate(now) {
   // Refuel when stopped at a bus stop and out of fuel.
   if (mapReady) {
     const stopped = Math.abs(vehicle.speed) < 0.5;
-    const nearStop = stopped && busStops.some((stop) => Math.hypot(stop.x - bus.position.x, stop.z - bus.position.z) < 10);
-    hud.refuel.classList.toggle('hidden', !(nearStop && vehicle.fuel < 95));
+    const nearFuelStation = stopped && fuelStations.some((station) => Math.hypot(station.x - bus.position.x, station.z - bus.position.z) < 28);
+    hud.refuel.classList.toggle('hidden', !(nearFuelStation && vehicle.fuel < 95));
+    for (const item of poiLabels) {
+      const distance = Math.hypot(item.poi.x - bus.position.x, item.poi.z - bus.position.z);
+      item.sprite.visible = distance <= item.range;
+    }
+    if (Math.floor(simTime) % 3 === 0 && Math.abs((simTime % 3) - 0) < dt + 0.001) {
+      const nearest = nearestSettlement(settlements, bus.position.x, bus.position.z);
+      if (nearest && nearest.distance < 20000) hud.location.textContent = `NEAR ${nearest.place.name.toUpperCase()}`;
+      else hud.location.textContent = 'MADHYA PRADESH · INDIA';
+      if (!activeMission) refreshMissionOptions();
+    }
+    updateMissionProgress();
   }
 
   sun.position.set(bus.position.x - 40, 90, bus.position.z + 30);

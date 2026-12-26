@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test",
-    "map:indore": "node scripts/fetch-indore-osm.mjs"
+    "map:indore": "node scripts/fetch-indore-osm.mjs",
+    "map:region": "node scripts/fetch-indore-osm.mjs",
+    "map:merge": "node scripts/merge-world-data.mjs"
   },
   "dependencies": {
     "osmtogeojson": "^3.0.0-beta.5",
