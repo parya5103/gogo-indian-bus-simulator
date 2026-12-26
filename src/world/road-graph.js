@@ -131,3 +131,31 @@ export function nearestEdge(graph, x, z) {
 export function pickRandom(rng, list) {
   return list[Math.floor(rng() * list.length) % list.length];
 }
+
+// Keeps the player vehicle inside the nearest mapped carriageway and on the
+// left side of traffic. It returns a soft correction target; callers blend it
+// to avoid snapping the bus when changing lanes or passing junctions.
+export function roadLanePosition(graph, x, z, vehicleHeading, vehicleWidth = 2.7) {
+  const found = nearestEdge(graph, x, z);
+  if (!found) return null;
+  const center = pointAt(found.edge, found.s);
+  let heading = center.heading;
+  const headingDot = Math.sin(vehicleHeading) * Math.sin(heading)
+    + (-Math.cos(vehicleHeading)) * (-Math.cos(heading));
+  if (headingDot < 0) heading += Math.PI;
+  const leftX = -Math.cos(heading);
+  const leftZ = -Math.sin(heading);
+  const lateral = (x - center.x) * leftX + (z - center.z) * leftZ;
+  const maxLateral = Math.max(0, found.edge.width / 2 - vehicleWidth / 2 - 0.2);
+  const laneOffset = Math.min(maxLateral, found.edge.width * 0.18);
+  const laneHalfWidth = Math.min(1.4, Math.max(0.35, found.edge.width * 0.12));
+  const clampedLateral = Math.min(maxLateral, Math.max(0, lateral));
+  const targetLateral = Math.min(laneOffset + laneHalfWidth, Math.max(laneOffset - laneHalfWidth, clampedLateral));
+  return {
+    x: center.x + leftX * targetLateral,
+    z: center.z + leftZ * targetLateral,
+    distance: found.distance,
+    roadWidth: found.edge.width,
+    offRoad: found.distance > found.edge.width / 2 + 7,
+  };
+}
