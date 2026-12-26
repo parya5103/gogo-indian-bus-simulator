@@ -22,7 +22,8 @@ function centerOf(geometry) {
   else if (geometry.type === 'LineString') coordinates = geometry.coordinates;
   else return null;
   if (!Array.isArray(coordinates) || coordinates.length === 0) return null;
-  const usable = coordinates.length > 1 ? coordinates.slice(0, -1) : coordinates;
+  const isRing = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon';
+  const usable = isRing && coordinates.length > 1 ? coordinates.slice(0, -1) : coordinates;
   const valid = usable.filter((point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]));
   if (!valid.length) return null;
   return [
