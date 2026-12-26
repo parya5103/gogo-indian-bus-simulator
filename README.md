@@ -9,6 +9,7 @@ An open-world Indian bus driving game for browsers, with an Android wrapper plan
 - Real fuel-station markers use mapped OSM amenity=fuel features; refuelling is enabled only at a mapped station
 - Settlement names appear over the mapped world; location HUD updates as the bus travels
 - Route missions are generated from connected OSM road graph paths between named settlements (one-way restrictions are respected)
+- Passenger pickup at mapped OSM bus stops, simulated demand (not real ridership), 50-seat capacity, ticket income and route-completion fares
 - Road widths and speed limits per OSM highway class (motorway down to service roads)
 - Bus physics: forward/reverse gears (R/N/D selector), speed-limit compliance, engine braking, fuel consumption, collision damage
 - AI traffic: cars, auto-rickshaws and buses that follow the road graph, keep to the left lane, queue behind each other, stop at traffic signals and turn at junctions
@@ -28,6 +29,10 @@ npm run dev
 ```
 
 Open the local Vite URL printed in the terminal. The OSM downloader fetches real road geometry plus named settlements, fuel stations, bus stops and food stops from Overpass API (with mirror fallback). The default Indore chunk covers nearby mapped settlements. Map features are not fabricated: if an object has no OSM name, the game does not invent one.
+
+### Current playable coverage and map expansion
+
+The committed Indore region currently contains **72,803 OSM features**: **71,373 road features, 907 named settlement features, 197 mapped fuel stations and 266 food-stop features** (counts from the successful Overpass download log, 26 Dec 2026). The current game spawn and world projection are centred on Indore. Bhopal, Mumbai, Pune and Nashik are expansion targets, not yet playable connected routes. The regional download/merge pipeline is in place, but true multi-region streaming, origin rebasing and long-distance route continuity still need implementation.
 
 ### Extend the open world with free map chunks
 
@@ -87,11 +92,11 @@ The project does not scrape Google Maps and uses no copyrighted game assets. All
 
 ## Roadmap
 
-1. Improved bus model and wheel visuals
-1. Passenger pickup, ticketing, trip economy and depot operations
-2. Expandable regional map packs for Indore–Ujjain, Indore–Dewas, Indore–Bhopal, Indore–Nashik, Indore–Mumbai and Indore–Pune
-3. Realistic bus GLB models and licensed audio/roadside assets
-4. Android touch UX, performance profiling and Capacitor packaging
+1. True region streaming, local-origin rebasing and connected long-distance routes
+2. Expand regional map packs for Indore–Ujjain, Indore–Dewas, Indore–Bhopal, Indore–Nashik, Indore–Mumbai and Indore–Pune
+3. Expand passenger depots, scheduled stops, ticket classes and fleet operations
+4. Add more bus variants and licensed audio/roadside assets
+5. Android touch UX, performance profiling and Capacitor packaging
 
 ## Status
 
