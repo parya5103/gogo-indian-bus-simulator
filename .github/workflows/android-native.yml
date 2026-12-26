@@ -68,6 +68,7 @@ jobs:
         run: |
           godot --headless --editor --path game --quit
           godot --headless --path game --quit-after 3
+          godot --headless --path game --script res://tests/vehicle_controller_test.gd
 
       - name: Export Android APK
         run: |
