@@ -1,6 +1,17 @@
 name: Build and validate geographic world tiles
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "public/data/**"
+      - "src/world/world-tiling.js"
+      - "src/world/tile-manifest-validation.js"
+      - "scripts/build-world-tiles.mjs"
+      - "scripts/validate-world-tiles.mjs"
+      - "package.json"
+      - ".github/workflows/build-world-tiles.yml"
   push:
     branches:
       - build/map-tile-data-pipeline
