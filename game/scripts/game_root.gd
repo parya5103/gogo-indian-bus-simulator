@@ -11,6 +11,10 @@ var fuel_label: Label
 var camera_mode := 0
 var steering_wheel_node: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
+var headlight_nodes: Array[SpotLight3D] = []
+var indicator_nodes: Array[OmniLight3D] = []
+var headlights_enabled := false
+var hazards_enabled := false
 var throttle_pressed := false
 var brake_pressed := false
 var steer_left_pressed := false
@@ -183,6 +187,32 @@ func _build_bus_details() -> void:
 		_add_bus_box(Vector3(0.42, 0.28, 0.12), Vector3(side * 0.88, 1.28, -4.18), Color(0.94, 0.91, 0.72))
 		_add_bus_box(Vector3(0.14, 0.16, 0.14), Vector3(side * 1.16, 0.92, -4.18), Color(0.82, 0.12, 0.04))
 		_add_bus_box(Vector3(0.12, 0.18, 0.38), Vector3(side * 1.35, 2.42, -1.0), Color(0.025, 0.03, 0.035))
+		var headlight := SpotLight3D.new()
+		headlight.name = "Headlight_%s" % str(side)
+		headlight.position = Vector3(side * 0.88, 1.28, -4.22)
+		headlight.spot_range = 48.0
+		headlight.spot_angle = 28.0
+		headlight.light_energy = 3.2
+		headlight.light_color = Color(1.0, 0.91, 0.72)
+		headlight.visible = false
+		bus.add_child(headlight)
+		headlight_nodes.append(headlight)
+		var front_indicator := OmniLight3D.new()
+		front_indicator.position = Vector3(side * 1.02, 1.28, -4.24)
+		front_indicator.light_color = Color(1.0, 0.42, 0.06)
+		front_indicator.light_energy = 1.8
+		front_indicator.omni_range = 3.0
+		front_indicator.visible = false
+		bus.add_child(front_indicator)
+		indicator_nodes.append(front_indicator)
+		var rear_indicator := OmniLight3D.new()
+		rear_indicator.position = Vector3(side * 1.02, 1.28, 4.22)
+		rear_indicator.light_color = Color(1.0, 0.42, 0.06)
+		rear_indicator.light_energy = 1.8
+		rear_indicator.omni_range = 3.0
+		rear_indicator.visible = false
+		bus.add_child(rear_indicator)
+		indicator_nodes.append(rear_indicator)
 	# Roof-mounted HVAC pod, luggage bay seams and rear safety lighting.
 	_add_bus_box(Vector3(1.55, 0.28, 2.25), Vector3(0.0, 4.18, 0.75), Color(0.72, 0.74, 0.75))
 	_add_bus_box(Vector3(1.45, 0.08, 1.95), Vector3(0.0, 4.34, 0.75), Color(0.22, 0.24, 0.25))
@@ -371,13 +401,20 @@ func _build_touch_controls() -> void:
 	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 	_make_hold_button(root, "REVERSE", 0.43, 0.78, 0.57, 0.96)
 	_make_hold_button(root, "HANDBRAKE", 0.58, 0.78, 0.71, 0.96)
+	_make_hold_button(root, "LIGHTS", 0.55, 0.03, 0.68, 0.16)
+	_make_hold_button(root, "HAZARD", 0.70, 0.03, 0.84, 0.16)
 	_make_hold_button(root, "VIEW", 0.88, 0.03, 0.99, 0.16)
 
 func _action_at_screen_position(position: Vector2) -> String:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var point := Vector2(position.x / viewport_size.x, position.y / viewport_size.y)
-	if point.y < 0.18 and point.x >= 0.86:
-		return "camera"
+	if point.y < 0.18:
+		if point.x >= 0.86:
+			return "camera"
+		if point.x >= 0.70 and point.x < 0.84:
+			return "hazards"
+		if point.x >= 0.55 and point.x < 0.68:
+			return "lights"
 	if point.y < 0.69:
 		return ""
 	if point.x < 0.14:
@@ -406,6 +443,12 @@ func _input(event: InputEvent) -> void:
 			var action := _action_at_screen_position(event.position)
 			if action == "camera":
 				camera_mode = (camera_mode + 1) % 2
+			elif action == "lights":
+				headlights_enabled = not headlights_enabled
+				for headlight in headlight_nodes:
+					headlight.visible = headlights_enabled
+			elif action == "hazards":
+				hazards_enabled = not hazards_enabled
 			elif action != "":
 				active_touches[event.index] = action
 		else:
@@ -449,6 +492,9 @@ func _process(delta: float) -> void:
 	camera.look_at(bus.global_position + bus.global_transform.basis * look_target, Vector3.UP)
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.UP, bus.longitudinal_speed * delta / 0.66)
+	var indicator_on := hazards_enabled and int(Time.get_ticks_msec() / 500) % 2 == 0
+	for indicator in indicator_nodes:
+		indicator.visible = indicator_on
 	if is_instance_valid(steering_wheel_node):
 		steering_wheel_node.rotation.z = -bus.steering_angle * 1.8
 
