@@ -40,7 +40,12 @@ export function getWorldPOIs(geojson) {
   for (const feature of geojson.features) {
     const properties = feature?.properties || {};
     const category = featureCategory(properties);
-    const name = typeof properties.name === 'string' ? properties.name.trim() : '';
+    const mappedName = typeof properties.name === 'string' ? properties.name.trim() : '';
+    // Use only names explicitly present in OSM. Fuel sites often carry a brand
+    // or operator instead of a separate name; named highways may carry a route ref.
+    const name = mappedName
+      || (category === 'fuel' ? String(properties.brand || properties.operator || '').trim() : '')
+      || (category === 'road' ? String(properties.ref || '').trim() : '');
     if (!category || !name) continue;
     const coordinate = centerOf(feature.geometry);
     if (!coordinate || !Number.isFinite(coordinate[0]) || !Number.isFinite(coordinate[1])) continue;
@@ -54,7 +59,7 @@ export function getWorldPOIs(geojson) {
       category,
       placeType: properties.place || '',
       amenity: properties.amenity || '',
-      brand: properties.brand || properties.operator || '',
+      brand: properties.operator || properties.brand || '',
       x,
       z,
       lon: coordinate[0],
