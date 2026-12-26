@@ -6,7 +6,7 @@ const ROAD_LABELS = new Set(['motorway', 'trunk', 'primary', 'secondary']);
 
 function featureCategory(properties = {}) {
   if (properties.amenity === 'fuel') return 'fuel';
-  if (typeof properties.highway === 'string' && ROAD_LABELS.has(properties.highway) && typeof properties.name === 'string') return 'road';
+  if (typeof properties.highway === 'string' && ROAD_LABELS.has(properties.highway) && (typeof properties.name === 'string' || typeof properties.ref === 'string')) return 'road';
   if (typeof properties.place === 'string' && SETTLEMENTS.has(properties.place)) return 'settlement';
   if (properties.highway === 'bus_stop' || properties.public_transport === 'platform') return 'bus_stop';
   if (typeof properties.amenity === 'string' && FOOD.has(properties.amenity)) return 'food';
