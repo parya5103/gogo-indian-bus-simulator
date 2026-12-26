@@ -11,6 +11,30 @@ func _run_tests() -> void:
 	root.add_child(bus)
 	await process_frame
 
+	# Inspect the licensed Indian hero coach in CI before using it as the player mesh.
+	var coach_scene := load("res://assets/vehicles/indian_tourist_bus.glb") as PackedScene
+	assert(coach_scene != null, "Indian tourist bus GLB must import as a PackedScene")
+	var coach := coach_scene.instantiate() as Node3D
+	var inspection_root := Node3D.new()
+	root.add_child(inspection_root)
+	inspection_root.add_child(coach)
+	await process_frame
+	var meshes := coach.find_children("*", "MeshInstance3D", true, false)
+	assert(not meshes.is_empty(), "Indian tourist bus must contain renderable meshes")
+	var bounds := AABB()
+	var has_bounds := false
+	for mesh_node in meshes:
+		var mesh_instance := mesh_node as MeshInstance3D
+		var local_transform: Transform3D = coach.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * local_transform
+		if not has_bounds:
+			bounds = mesh_bounds
+			has_bounds = true
+		else:
+			bounds = bounds.merge(mesh_bounds)
+	print("INDIAN_COACH_AABB size=", bounds.size, " center=", bounds.get_center())
+	inspection_root.queue_free()
+
 	# Reverse must generate negative longitudinal speed from a standstill.
 	bus.set_reverse(true)
 	bus.set_drive_input(1.0, 0.0, 0.0)
