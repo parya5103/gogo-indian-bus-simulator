@@ -11,10 +11,42 @@ function push(list, x, z, extra) {
   list.push({ x, z, ...extra });
 }
 
+// Spatially index road bounding boxes once. Props are at most ~30 m from
+// their source carriageway, so a 40 m padded cell lookup finds every nearby
+// crossing road without scanning the entire regional dataset for each prop.
+export function buildRoadSpatialIndex(segments, cellSize = 64, padding = 40) {
+  const cells = new Map();
+  segments.forEach((segment, index) => {
+    let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+    for (const [x, z] of segment.points) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    if (!Number.isFinite(minX)) return;
+    const minCellX = Math.floor((minX - padding) / cellSize);
+    const maxCellX = Math.floor((maxX + padding) / cellSize);
+    const minCellZ = Math.floor((minZ - padding) / cellSize);
+    const maxCellZ = Math.floor((maxZ + padding) / cellSize);
+    for (let gx = minCellX; gx <= maxCellX; gx++) {
+      for (let gz = minCellZ; gz <= maxCellZ; gz++) {
+        const key = `${gx}:${gz}`;
+        let list = cells.get(key);
+        if (!list) { list = []; cells.set(key, list); }
+        list.push(index);
+      }
+    }
+  });
+  return { cells, cellSize };
+}
+
 // Signed clearance to the nearest carriageway: negative means on a road.
-function roadwayClearance(segments, x, z) {
+export function roadwayClearance(segments, x, z, spatialIndex = buildRoadSpatialIndex(segments)) {
+  const gx = Math.floor(x / spatialIndex.cellSize);
+  const gz = Math.floor(z / spatialIndex.cellSize);
+  const candidates = spatialIndex.cells.get(`${gx}:${gz}`) || [];
   let best = Infinity;
-  for (const segment of segments) {
+  for (const index of candidates) {
+    const segment = segments[index];
     const points = segment.points;
     for (let i = 1; i < points.length; i++) {
       const [ax, az] = points[i - 1];
@@ -71,7 +103,8 @@ export function placeProps(segments, {
     trees: [], streetlights: [], shops: [], busStops: [], signs: [], buildings: [], dividers: [],
   };
   // Props near a junction must not land on the crossing road.
-  const offRoad = (x, z, margin = 0.8) => roadwayClearance(segments, x, z) >= margin;
+  const roadIndex = buildRoadSpatialIndex(segments);
+  const offRoad = (x, z, margin = 0.8) => roadwayClearance(segments, x, z, roadIndex) >= margin;
 
   for (const segment of segments) {
     const half = segment.width / 2;
