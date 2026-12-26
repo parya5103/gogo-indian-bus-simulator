@@ -3,7 +3,7 @@ import osmtogeojson from 'osmtogeojson';
 
 // Default playable region covers Indore and nearby mapped settlements. Use a
 // smaller bbox when Overpass is busy; the same script can fetch additional map chunks.
-const defaults = { south: 22.45, west: 75.45, north: 23.10, east: 76.15, name: 'indore' };
+const defaults = { south: 22.40, west: 75.40, north: 23.35, east: 76.25, name: 'indore' };
 const args = Object.fromEntries(process.argv.slice(2).map((arg) => {
   const [key, ...value] = arg.replace(/^--/, '').split('=');
   return [key, value.join('=')];
