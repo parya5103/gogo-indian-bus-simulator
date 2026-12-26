@@ -11,6 +11,7 @@ var brake_pressed := false
 var steer_left_pressed := false
 var steer_right_pressed := false
 var speed_kmh := 0.0
+var active_touches: Dictionary = {}
 
 func _ready() -> void:
 	_build_world()
@@ -126,7 +127,7 @@ func _build_bus() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.5, 3.5, 8.2)
 	collision.shape = shape
-	collision.position.y = 1.7
+	collision.position.y = 2.05
 	bus.add_child(collision)
 	add_child(bus)
 
@@ -137,7 +138,7 @@ func _build_camera() -> void:
 	camera.fov = 72.0
 	camera.position = Vector3(0.0, 7.5, 15.5)
 	add_child(camera)
-	camera.look_at(bus.global_position + Vector3(0.0, 1.8, -5.0), Vector3.UP)
+	camera.look_at(bus.global_position + bus.global_transform.basis * Vector3(0.0, 1.8, -5.0), Vector3.UP)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -158,7 +159,7 @@ func _build_hud() -> void:
 	gear_label.add_theme_font_size_override("font_size", 18)
 	stack.add_child(gear_label)
 
-func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float, action: String) -> void:
+func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float) -> void:
 	var button := Button.new()
 	button.text = title
 	button.anchor_left = anchor_left
@@ -172,9 +173,6 @@ func _make_hold_button(parent: Control, title: String, anchor_left: float, ancho
 	button.add_theme_font_size_override("font_size", 22)
 	button.focus_mode = Control.FOCUS_NONE
 	parent.add_child(button)
-	button.button_down.connect(func(): _set_control(action, true))
-	button.button_up.connect(func(): _set_control(action, false))
-	button.mouse_exited.connect(func(): _set_control(action, false))
 
 func _build_touch_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -184,17 +182,48 @@ func _build_touch_controls() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
-	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96, "left")
-	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96, "right")
-	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96, "brake")
-	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96, "throttle")
+	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96)
+	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96)
+	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96)
+	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 
-func _set_control(action: String, pressed: bool) -> void:
-	match action:
-		"left": steer_left_pressed = pressed
-		"right": steer_right_pressed = pressed
-		"brake": brake_pressed = pressed
-		"throttle": throttle_pressed = pressed
+func _action_at_screen_position(position: Vector2) -> String:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var point := Vector2(position.x / viewport_size.x, position.y / viewport_size.y)
+	if point.y < 0.69:
+		return ""
+	if point.x < 0.14:
+		return "left"
+	if point.x < 0.29:
+		return "right"
+	if point.x >= 0.72 and point.x < 0.86:
+		return "brake"
+	if point.x >= 0.86:
+		return "throttle"
+	return ""
+
+func _refresh_touch_controls() -> void:
+	steer_left_pressed = active_touches.values().has("left")
+	steer_right_pressed = active_touches.values().has("right")
+	brake_pressed = active_touches.values().has("brake")
+	throttle_pressed = active_touches.values().has("throttle")
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var action := _action_at_screen_position(event.position)
+			if action != "":
+				active_touches[event.index] = action
+		else:
+			active_touches.erase(event.index)
+		_refresh_touch_controls()
+	elif event is InputEventScreenDrag:
+		var action := _action_at_screen_position(event.position)
+		if action == "":
+			active_touches.erase(event.index)
+		else:
+			active_touches[event.index] = action
+		_refresh_touch_controls()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(bus):
@@ -217,7 +246,7 @@ func _process(delta: float) -> void:
 		return
 	var target := bus.global_position + bus.global_transform.basis * Vector3(0.0, 7.0, 15.0)
 	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
-	camera.look_at(bus.global_position + Vector3(0.0, 2.1, -5.0), Vector3.UP)
+	camera.look_at(bus.global_position + bus.global_transform.basis * Vector3(0.0, 2.1, -5.0), Vector3.UP)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -225,3 +254,4 @@ func _notification(what: int) -> void:
 		brake_pressed = false
 		steer_left_pressed = false
 		steer_right_pressed = false
+		active_touches.clear()

@@ -37,7 +37,6 @@ func physics_step(delta: float) -> void:
 	var steering_limit := lerpf(MAX_STEERING_ANGLE, MAX_STEERING_ANGLE * 0.35, speed_ratio)
 	steering_angle = move_toward(steering_angle, steering_input * steering_limit, STEERING_RATE * dt)
 
-	var direction := -global_transform.basis.z
 	var turn_rate := steering_angle * clampf(absf(longitudinal_speed) / 5.0, 0.0, 1.0)
 	rotate_y(-turn_rate * signf(longitudinal_speed) * dt)
 	velocity.x = -global_transform.basis.z.x * longitudinal_speed
