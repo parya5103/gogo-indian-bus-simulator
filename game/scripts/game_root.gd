@@ -225,13 +225,6 @@ func _input(event: InputEvent) -> void:
 			active_touches[event.index] = action
 		_refresh_touch_controls()
 
-func _set_control(action: String, pressed: bool) -> void:
-	match action:
-		"left": steer_left_pressed = pressed
-		"right": steer_right_pressed = pressed
-		"brake": brake_pressed = pressed
-		"throttle": throttle_pressed = pressed
-
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(bus):
 		return
