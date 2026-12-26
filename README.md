@@ -25,7 +25,7 @@ An open-world Indian bus driving game for browsers, with an Android wrapper plan
 
 ```bash
 npm install
-npm run map:indore
+npm run map:mp-west
 npm run dev
 ```
 
@@ -35,26 +35,18 @@ Open the local Vite URL printed in the terminal. The OSM downloader fetches real
 
 The committed Indore region currently contains **72,803 OSM features**: **71,373 road features, 907 named settlement features, 197 mapped fuel stations and 266 food-stop features** (counts from the successful Overpass download log, 26 Dec 2026). The current game spawn and world projection are centred on Indore. Bhopal, Mumbai, Pune and Nashik are expansion targets, not yet playable connected routes. The regional download/merge pipeline is in place, but true multi-region streaming, origin rebasing and long-distance route continuity still need implementation.
 
-### Extend the open world with free map chunks
+### Madhya Pradesh west open-world map
 
-The downloader accepts a bounding box (south, west, north, east) and writes `public/data/<name>-world.geojson`. Keep chunks at or below 1.2 degrees per side and overlap neighboring chunks so roads connect at their boundaries.
+The fastest supported expansion is one command. It downloads four overlapping, small OpenStreetMap chunks and merges them with the existing Indore data. The chunks cover **Indore, Ujjain, Khargone and Barwani**, plus mapped towns and villages in the corridor. The overlap prevents road gaps at chunk boundaries.
 
 ```bash
-# Indore region (default)
-npm run map:region -- --name=indore --south=22.40 --west=75.40 --north=23.35 --east=76.25
-
-# Middle corridor toward Bhopal
-npm run map:region -- --name=route-bhopal --south=22.45 --west=76.00 --north=23.55 --east=77.10
-
-# Bhopal region
-npm run map:region -- --name=bhopal --south=22.70 --west=76.90 --north=23.70 --east=77.80
-
-# Merge all chunks; the game loads public/data/world.geojson automatically
-npm run map:merge -- --regions=indore,route-bhopal,bhopal
+npm run map:mp-west
+npm run dev
 ```
 
-Overpass is a shared community service, not an unlimited production CDN. Fetch chunks deliberately and cache the generated files. For larger areas, use regional Geofabrik extracts and a conversion pipeline rather than repeatedly querying the public API.
+The generated `public/data/world.geojson` is loaded by the Three.js scene automatically. The world ground plane has been extended so the bus does not drive off the edge when travelling between these districts. This is a connected regional data pack, not yet an infinite streamed world; the full dataset is loaded together, so later work must add spatial chunk streaming for low-memory phones.
 
+For manual downloads, each Overpass chunk stays at or below 1.2 degrees per side. The public India-wide Geofabrik PBF is about 1.6 GB, so it is unnecessary for this first playable region. Use smaller extracts and retain OSM attribution/ODbL obligations.
 The game also runs without downloaded data: you get a flat scene with the bus, controls and HUD, but no roads or traffic.
 
 ## Tests and production build
