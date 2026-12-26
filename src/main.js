@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { stepVehicle, applyDamage } from './physics/vehicle.js';
 import { steerFromDrag, gearDisplay } from './physics/controls.js';
 import { getRoadSegments } from './world/osm-roads.js';
-import { buildRoadGraph, nearestEdge, pointAt } from './world/road-graph.js';
+import { buildRoadGraph, nearestEdge, pointAt, roadLanePosition } from './world/road-graph.js';
 import { buildRoadRibbons, buildIntersectionPatches, buildCenterDashes } from './world/road-geometry.js';
 import { placeProps } from './world/props.js';
 import { createSignals, signalState } from './traffic/signals.js';
@@ -185,6 +185,7 @@ function addWorldMarkers(pois) {
   const pumpMaterial = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.5 });
   const signMaterial = new THREE.MeshStandardMaterial({ color: 0xd52c24, roughness: 0.7 });
   const busStopMaterial = new THREE.MeshStandardMaterial({ color: 0x2369a8, roughness: 0.7 });
+  let roadLabels = 0;
   for (const poi of pois) {
     if (poi.category === 'settlement') {
       const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.8, 8), new THREE.MeshLambertMaterial({ color: 0xf2c94c }));
@@ -235,6 +236,12 @@ function addWorldMarkers(pois) {
       label.position.set(poi.x, 4.2, poi.z);
       scene.add(label);
       poiLabels.push({ sprite: label, poi, range: 350 });
+    } else if (poi.category === 'road' && roadLabels < 140) {
+      roadLabels++;
+      const label = makePoiLabel(poi.name, '#3d4145');
+      label.position.set(poi.x, 4.5, poi.z);
+      scene.add(label);
+      poiLabels.push({ sprite: label, poi, range: 260 });
     } else if (poi.category === 'food') {
       const marker = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), signMaterial);
       marker.position.set(poi.x, 0.8, poi.z);
@@ -701,6 +708,14 @@ function animate(now) {
   bus.rotation.y += yawRate * dt;
   const forward = new THREE.Vector3(Math.sin(bus.rotation.y), 0, -Math.cos(bus.rotation.y));
   bus.position.addScaledVector(forward, vehicle.speed * dt);
+  if (graph) {
+    const laneTarget = roadLanePosition(graph, bus.position.x, bus.position.z, bus.rotation.y, 2.7);
+    if (laneTarget && !laneTarget.offRoad) {
+      const correction = Math.min(1, dt * 5.5);
+      bus.position.x += (laneTarget.x - bus.position.x) * correction;
+      bus.position.z += (laneTarget.z - bus.position.z) * correction;
+    }
+  }
 
   // Lights and indicators.
   brakeMaterial.emissive.setHex(input.brake ? 0xff2211 : 0x000000);
