@@ -3,7 +3,7 @@ const METERS_PER_DEGREE = 111320;
 
 export function projectOsmCoordinate([lon, lat]) {
   const x = (lon - ORIGIN.lon) * METERS_PER_DEGREE * Math.cos(ORIGIN.lat * Math.PI / 180);
-  const z = -(lat - ORIGIN.lat) * METERS_PER_DEGREE;
+  const z = (ORIGIN.lat - lat) * METERS_PER_DEGREE;
   return [x, z];
 }
 
