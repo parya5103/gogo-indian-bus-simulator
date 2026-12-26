@@ -31,7 +31,8 @@ func _run_tests() -> void:
 		var packed := load(asset_path) as PackedScene
 		assert(packed != null, "Required GLB failed to import: " + asset_path)
 		var instance := packed.instantiate()
-		assert(instance.find_children("*", "MeshInstance3D", true, false).size() > 0,
+		var child_meshes := instance.find_children("*", "MeshInstance3D", true, false)
+		assert(instance is MeshInstance3D or not child_meshes.is_empty(),
 			"Required GLB contains no renderable mesh: " + asset_path)
 		instance.free()
 		print("ASSET_IMPORT_PASS ", asset_path)

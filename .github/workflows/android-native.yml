@@ -54,21 +54,31 @@ jobs:
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.5.1.stable/"
 
-      - name: Configure Godot Android SDK paths
+      - name: Configure Android debug signing
         run: |
-          mkdir -p "$HOME/.config/godot"
           mkdir -p "$HOME/.android"
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          printf '[gd_resource type="EditorSettings" format=3]\\n[resource]\\nexport/android/android_sdk_path = "%s"\\nexport/android/java_sdk_path = "%s"\\nexport/android/debug_keystore = "%s/.android/debug.keystore"\\nexport/android/debug_keystore_user = "androiddebugkey"\\nexport/android/debug_keystore_pass = "android"\\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.5.tres"
 
       - name: Fetch pinned CC0 game assets
         run: bash tools/fetch_game_assets.sh
 
       - name: Import and validate native project
+        shell: bash
         run: |
-          godot --headless --editor --path game --quit
-          godot --headless --path game --quit-after 3
-          godot --headless --path game --script res://tests/vehicle_controller_test.gd
+          set -euo pipefail
+          godot --headless --editor --path game --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "ERROR:|Error importing" /tmp/godot-import.log; then
+            echo "Godot reported asset import errors; refusing to export an incomplete game."
+            exit 1
+          fi
+          godot --headless --path game --quit-after 3 2>&1 | tee /tmp/godot-boot.log
+          if grep -E "ERROR:|Error importing" /tmp/godot-boot.log; then
+            echo "Godot reported runtime load errors; refusing to export."
+            exit 1
+          fi
+          godot --headless --path game --script res://tests/vehicle_controller_test.gd 2>&1 | tee /tmp/godot-tests.log
+          grep -q "PASS: reverse, service brake, handbrake and coast-stop tests" /tmp/godot-tests.log
+          grep -q "ASSET_IMPORT_PASS res://assets/vehicles/indian_tourist_bus.glb" /tmp/godot-tests.log
 
       - name: Export Android APK
         run: |
