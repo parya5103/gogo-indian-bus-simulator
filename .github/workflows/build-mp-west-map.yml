@@ -34,21 +34,22 @@ jobs:
         run: npm run map:mp-west
       - name: Check generated map size
         run: |
-          test -s public/data/world.geojson
-          SIZE=$(stat -c%s public/data/world.geojson)
-          echo "Generated world map: $SIZE bytes"
-          if [ "$SIZE" -gt 90000000 ]; then
-            echo "::error::Map exceeds safe GitHub repository file size (90 MB). Split into streamed regional files instead."
+          test -s public/data/indore-playable.geojson
+          find public/data -name '*-playable.geojson' -printf '%f %s bytes\n'
+          TOTAL=$(du -cb public/data/*-playable.geojson | tail -1 | cut -f1)
+          echo "Total compact regional data: $TOTAL bytes"
+          if [ "$TOTAL" -gt 90000000 ]; then
+            echo "::error::Compact regional data exceeds 90 MB."
             exit 1
           fi
       - name: Commit generated world map
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/world.geojson public/data/world-manifest.json public/data/*-world.geojson public/data/*-manifest.json
+          git add public/data/world-manifest.json public/data/*-world.geojson public/data/*-playable.geojson public/data/*-manifest.json
           if git diff --cached --quiet; then
             echo "OSM world map is already up to date."
             exit 0
           fi
-          git commit -m "data: build Indore Ujjain Khargone Barwani OSM world map"
+          git commit -m "data: build compact regional OSM map chunks"
           git push origin HEAD:main
