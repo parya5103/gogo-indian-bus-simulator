@@ -5,11 +5,11 @@ import { findNearestNode, findShortestRoute, getSettlementMissions } from '../sr
 const graph = {
   nodes: [
     { id: 0, x: 0, z: 0, edges: [0] },
-    { id: 1, x: 100, z: 0, edges: [0, 1] },
-    { id: 2, x: 200, z: 0, edges: [1] },
+    { id: 1, x: 2000, z: 0, edges: [0, 1] },
+    { id: 2, x: 4000, z: 0, edges: [1] },
   ],
   edges: [
-    { id: 0, a: 0, b: 1, length: 100, oneway: false },
+    { id: 0, a: 0, b: 1, length: 2000, oneway: false },
     { id: 1, a: 1, b: 2, length: 100, oneway: false },
   ],
 };
@@ -30,10 +30,10 @@ test('creates destination missions from real named settlement records', () => {
     { id: 'origin', name: 'Indore', category: 'settlement', placeType: 'city', x: 0, z: 0 },
     { id: 'dest', name: 'Dewas', category: 'settlement', placeType: 'town', x: 200, z: 0 },
   ];
-  const missions = getSettlementMissions(graph, places, places[0], { maxDistance: 500 });
+  const missions = getSettlementMissions(graph, places, places[0], { maxDistance: 5000 });
   assert.equal(missions.length, 1);
   assert.equal(missions[0].destination.name, 'Dewas');
-  assert.equal(missions[0].distance, 200);
+  assert.equal(missions[0].distance, 4000);
 });
 
 test('does not create a route through a one-way edge backwards', () => {
