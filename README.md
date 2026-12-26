@@ -4,7 +4,7 @@ An open-world Indian bus driving game for browsers, with an Android wrapper plan
 
 ## Current prototype
 
-- Three.js 3D scene with a starter bus model (headlights, brake lights, indicators)
+- Three.js 3D scene with an animated 12 m CC0 city bus model (wheels/doors) and project-controlled headlights, brake lights and indicators
 - Real mapped roads and named places from OpenStreetMap: cities, towns, villages, hamlets, road geometry, fuel stations, bus stops and food stops
 - Real fuel-station markers use mapped OSM amenity=fuel features; refuelling is enabled only at a mapped station
 - Settlement names appear over the mapped world; location HUD updates as the bus travels
@@ -57,6 +57,11 @@ The game also runs without downloaded data: you get a flat scene with the bus, c
 npm test
 npm run build
 ```
+
+## Open data and third-party assets
+
+- Player bus visual: City Bus Single Decker from 3DAssets.dev, CC0 1.0. The model is loaded from its publisher CDN; procedural fallback remains if the CDN is unavailable. See [ASSET_CREDITS.md](ASSET_CREDITS.md).
+- Road and POI data: OpenStreetMap contributors, ODbL 1.0. Attribution is visible in the game.
 
 ## Open data and attribution
 
