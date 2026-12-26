@@ -1,0 +1,14 @@
+{
+  "region": "indore",
+  "bounds": {
+    "south": 22.4,
+    "west": 75.4,
+    "north": 23.35,
+    "east": 76.25
+  },
+  "generatedAt": "2026-12-26T16:59:51.433Z",
+  "featureCount": 72803,
+  "source": "OpenStreetMap contributors",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
+}
