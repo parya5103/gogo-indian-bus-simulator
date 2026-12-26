@@ -1,7 +1,7 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function stepVehicle(state, input, deltaSeconds) {
-  const dt = clamp(Number(deltaSeconds) || 0, 0, 0.1);
+  const dt = clamp(Number(deltaSeconds) || 0, 0, 1);
   const throttle = clamp(Number(input.throttle) || 0, 0, 1);
   const brake = clamp(Number(input.brake) || 0, 0, 1);
   const steer = clamp(Number(input.steer) || 0, -1, 1);
