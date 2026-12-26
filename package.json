@@ -12,7 +12,8 @@
     "map:region": "node scripts/fetch-indore-osm.mjs",
     "map:merge": "node scripts/merge-world-data.mjs",
     "map:mp-west": "node scripts/fetch-mp-west.mjs",
-    "map:compact": "node scripts/compact-world-data.mjs"
+    "map:compact": "node scripts/compact-world-data.mjs",
+    "validate:world": "node scripts/validate-world-data.mjs"
   },
   "dependencies": {
     "osmtogeojson": "^3.0.0-beta.5",
