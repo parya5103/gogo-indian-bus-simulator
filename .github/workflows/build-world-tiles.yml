@@ -43,6 +43,8 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build geographic tiles
+        env:
+          WORLD_TILE_SIZE_DEGREES: "0.075"
         run: npm run map:tiles
       - name: Validate every generated tile
         run: npm run validate:tiles
@@ -57,6 +59,7 @@ jobs:
           console.log(JSON.stringify({
             tiles: manifest.tiles.length,
             uniqueSourceFeatures: manifest.featureCount,
+            tileFeatureCopies: manifest.tiles.reduce((sum, tile) => sum + tile.featureCount, 0),
             totalUncompressedBytes: totalBytes,
             largestTiles: largest.map(({ id, bytes, featureCount }) => ({ id, bytes, featureCount })),
           }, null, 2));
