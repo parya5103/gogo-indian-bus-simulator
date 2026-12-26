@@ -1,14 +1,70 @@
 {
   "regions": [
-    "indore",
-    "mp-west-southwest",
-    "mp-west-southeast",
-    "mp-west-northwest",
-    "mp-west-northeast"
+    {
+      "region": "indore",
+      "file": "/data/indore-playable.geojson",
+      "bounds": {
+        "south": 22.4,
+        "west": 75.4,
+        "north": 23.35,
+        "east": 76.25
+      },
+      "featureCount": 72795,
+      "bytes": 22417585
+    },
+    {
+      "region": "mp-west-southwest",
+      "file": "/data/mp-west-southwest-playable.geojson",
+      "bounds": {
+        "south": 21.35,
+        "west": 74.2,
+        "north": 22.5,
+        "east": 75.35
+      },
+      "featureCount": 9764,
+      "bytes": 5938968
+    },
+    {
+      "region": "mp-west-southeast",
+      "file": "/data/mp-west-southeast-playable.geojson",
+      "bounds": {
+        "south": 21.35,
+        "west": 75.25,
+        "north": 22.5,
+        "east": 76.4
+      },
+      "featureCount": 22256,
+      "bytes": 10530620
+    },
+    {
+      "region": "mp-west-northwest",
+      "file": "/data/mp-west-northwest-playable.geojson",
+      "bounds": {
+        "south": 22.4,
+        "west": 74.2,
+        "north": 23.55,
+        "east": 75.35
+      },
+      "featureCount": 18846,
+      "bytes": 9908006
+    },
+    {
+      "region": "mp-west-northeast",
+      "file": "/data/mp-west-northeast-playable.geojson",
+      "bounds": {
+        "south": 22.4,
+        "west": 75.25,
+        "north": 23.55,
+        "east": 76.4
+      },
+      "featureCount": 78290,
+      "bytes": 25567766
+    }
   ],
-  "generatedAt": "2026-12-26T17:18:13.395Z",
-  "featureCount": 126577,
+  "generatedAt": "2026-12-26T17:23:33.732Z",
+  "featureCount": 201951,
   "source": "OpenStreetMap contributors",
   "license": "ODbL-1.0",
-  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright",
+  "loading": "Regional files are loaded independently; do not fetch a monolithic world GeoJSON."
 }
