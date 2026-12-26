@@ -87,7 +87,8 @@ func physics_step(delta: float) -> void:
 	right = global_transform.basis.x
 	var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	var lateral_speed := planar_velocity.dot(right)
-	var target_planar := forward * longitudinal_speed - right * lateral_speed * clampf(LATERAL_GRIP * dt, 0.0, 1.0)
+	var lateral_retention := 1.0 - clampf(LATERAL_GRIP * dt, 0.0, 1.0)
+	var target_planar := forward * longitudinal_speed + right * lateral_speed * lateral_retention
 	velocity.x = target_planar.x
 	velocity.z = target_planar.z
 	velocity.y -= GRAVITY * dt
