@@ -44,4 +44,5 @@ test('includes names for major mapped roads', () => {
   assert.equal(roads.length, 1);
   assert.equal(roads[0].category, 'road');
   assert.equal(roads[0].name, 'AB Road');
+  assert.ok(Math.abs(roads[0].lon - 75.805) < 0.0001, 'line label uses the midpoint, not the first vertex');
 });
