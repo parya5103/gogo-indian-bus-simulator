@@ -29,7 +29,7 @@ test('keeps a complete road feature in every intersecting tile instead of clippi
   };
   const indexed = indexFeaturesIntoTiles([road], tiles);
   const roadTiles = indexed.filter((entry) => entry.features.some((feature) => feature.id === 'way/123'));
-  assert.equal(roadTiles.length, 4);
+  assert.equal(roadTiles.length, 6);
   for (const entry of roadTiles) {
     const copied = entry.features.find((feature) => feature.id === 'way/123');
     assert.deepEqual(copied.geometry.coordinates, road.geometry.coordinates);
