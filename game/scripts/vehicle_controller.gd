@@ -60,13 +60,16 @@ func physics_step(delta: float) -> void:
 	else:
 		drive_force = engine_load * 3.1 * ratio / GEAR_RATIOS[0]
 
-	if throttle_input <= 0.01:
-		drive_force -= signf(longitudinal_speed) * ENGINE_BRAKE
-	drive_force -= signf(longitudinal_speed) * (ROLLING_RESISTANCE + AERO_DRAG * longitudinal_speed * longitudinal_speed)
+	var resistance := ROLLING_RESISTANCE + AERO_DRAG * longitudinal_speed * longitudinal_speed
 	var braking := SERVICE_BRAKE * brake_input + HANDBRAKE_DECEL * handbrake_input
 	if braking > 0.0:
 		longitudinal_speed = move_toward(longitudinal_speed, 0.0, braking * dt)
+	elif throttle_input <= 0.01:
+		# Coasting must settle at zero instead of crossing it and oscillating
+		# between tiny forward/reverse velocities on alternate physics frames.
+		longitudinal_speed = move_toward(longitudinal_speed, 0.0, (ENGINE_BRAKE + resistance) * dt)
 	else:
+		drive_force -= signf(longitudinal_speed) * resistance
 		longitudinal_speed += drive_force * dt
 
 	longitudinal_speed = clampf(longitudinal_speed, -MAX_REVERSE_SPEED, MAX_FORWARD_SPEED)
@@ -75,6 +78,8 @@ func physics_step(delta: float) -> void:
 	elif longitudinal_speed > 0.3:
 		_auto_shift()
 	else:
+		if absf(longitudinal_speed) <= 0.3 and throttle_input < 0.05:
+			gear_index = 0
 		current_gear = "N" if throttle_input < 0.05 else "D%d" % (gear_index + 1)
 
 	var speed_ratio := clampf(absf(longitudinal_speed) / MAX_FORWARD_SPEED, 0.0, 1.0)
