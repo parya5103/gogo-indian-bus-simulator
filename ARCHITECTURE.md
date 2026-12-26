@@ -21,8 +21,11 @@ A mobile-first, browser-playable 3D open-world Indian bus simulator, initially g
 - src/main.js currently owns scene setup, bus/model loading, lighting, map assembly, input/HUD wiring and runtime orchestration. Decompose incrementally; do not rewrite wholesale.
 - Pure modules exist for vehicle physics, steering, OSM road conversion, road graph/geometry, props, signals, traffic AI, POIs, missions, passengers, map compaction and regional map selection.
 - Runtime regional streaming is already wired into src/main.js. It periodically checks bus location, fetches a selected region, merges features and rebuilds map objects. Do not describe streaming as wholly unimplemented.
-- Map loading is region-based, not fine-grained tiles. Several GeoJSON files are multi-megabyte; some exceed 25 MB. This is a mobile download/memory risk.
-- worldToGeoCoordinate is an Indore-centered local approximation; long-distance expansion requires robust projection and local-origin strategy.
+- Fine-grained tile generation, manifest/file validation, bounded neighbor prefetch selection and a verified single-tile loader are implemented and tested (PRs #24, #25, #27, #28, #29). They are not yet connected to runtime.
+- Runtime map loading is still region-based. The generated tile dataset is currently a 7-day GitHub Actions artifact, not a stable production URL; do not switch runtime until a permanent publishing target is selected.
+- Measured MP-West tile benchmark: 0.15° = 240 tiles, 63.4 MB uncompressed, largest 6.05 MB; 0.075° = 897 tiles, 80.2 MB uncompressed, largest 2.58 MB, compressed artifact 16.2 MB. The 0.075° grid meets the per-tile size target but duplicates more complete OSM features and increases total bytes.
+- worldToGeoCoordinate and projectOsmCoordinate are Indore-centered local approximations; long-distance expansion requires robust projection and local-origin strategy.
+- PR #26 added capability-based low/medium/high renderer quality profiles; these are heuristics and are not a substitute for physical-device FPS/memory measurements.
 - Region rebuild can reset mission state. Preserve mission/progress and avoid full rebuilds in later iterations.
 - Bus GLB and procedural placeholder coexist; validate model orientation, scale, wheel animation and lamps in a browser before calling it production-ready.
 - README claims have been stale before; synchronize docs with code after each meaningful change.
@@ -71,7 +74,7 @@ Feature IDs must remain stable across adjacent tiles. Ways crossing tile boundar
 - Keep source coordinates in WGS84.
 - Use a local metric projection for simulation; never use degrees as physical distance.
 - Add local-origin rebasing before expansion beyond the Indore region.
-- Separate tile selection, download, parse, validation, activation and unloading.
+- Separate tile selection, download, parse, validation, activation and unloading. Pure selection and verified single-tile loading exist; bounded queueing, activation, unloading and cache eviction remain to be implemented.
 - Prefetch based on bus velocity and heading; avoid downloading every overlapping tile at spawn.
 - Add bounded concurrency, retry/backoff, cancellation and cache eviction.
 - Never dispose shared materials/textures while another active tile references them.
