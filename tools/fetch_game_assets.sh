@@ -29,6 +29,8 @@ fetch_glb "https://tevy.dev/models/city-bus/v1/lod2.glb" "$VEHICLES/city_bus_lod
 # Mint CC0 1.0 Indian and roadside environment models; all GLBs contain textures.
 fetch_glb "https://mint.gg/free-3d-models/download/indian-tourist-bus.glb" "$VEHICLES/indian_tourist_bus.glb"
 fetch_glb "https://mint.gg/free-3d-models/download/indian-state-transport-bus.glb" "$VEHICLES/indian_state_transport_bus.glb"
+fetch_glb "https://mint.gg/free-3d-models/download/indian-auto-rickshaw.glb" "$VEHICLES/indian_auto_rickshaw.glb"
+fetch_glb "https://mint.gg/free-3d-models/download/indian-decorated-truck.glb" "$VEHICLES/indian_decorated_truck.glb"
 fetch_glb "https://mint.gg/free-3d-models/download/indian-bus-stand.glb" "$WORLD/indian_bus_stand.glb"
 fetch_glb "https://mint.gg/free-3d-models/download/highway-truck-stop.glb" "$WORLD/highway_truck_stop.glb"
 fetch_glb "https://mint.gg/free-3d-models/download/indian-village-house.glb" "$WORLD/indian_village_house.glb"
