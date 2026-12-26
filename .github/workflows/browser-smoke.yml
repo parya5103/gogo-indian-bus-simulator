@@ -1,0 +1,48 @@
+name: Browser foundation smoke test
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - "index.html"
+      - "src/**"
+      - "scripts/browser-smoke.mjs"
+      - "package.json"
+      - "vite.config.*"
+      - ".github/workflows/browser-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "src/**"
+      - "scripts/browser-smoke.mjs"
+      - "package.json"
+      - "vite.config.*"
+      - ".github/workflows/browser-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install
+      - name: Build production bundle
+        run: npm run build
+      - name: Install pinned Playwright runner
+        run: npm install --no-save playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser foundation smoke test
+        run: node scripts/browser-smoke.mjs
