@@ -11,19 +11,23 @@ Mobile-first, browser-playable 3D open-world Indian bus simulator. Existing stac
 - npm run map:indore — fetch Indore OSM data.
 - npm run map:mp-west — fetch MP-West OSM chunks.
 - npm run map:compact — compact generated map data.
+- npm run map:tiles — generate geographic tile GeoJSON and manifest.
+- npm run validate:tiles — validate tile manifest, file size, SHA-256 and GeoJSON.
 - npm run dev — local development server.
 
 ## Audited baseline (2026-12-26)
-- Main branch head: b2561c07478064f6e3f50d99b751f0ccc01f1a70 (PR #12).
+- Main branch after the latest merged work: `afbabb092415df275543b0cde41344ddf4c94a22` (PR #29).
 - Three.js 0.181.x, Vite 7.x, osmtogeojson.
 - src/main.js still owns too many runtime responsibilities; decompose incrementally behind tested interfaces.
 - Pure modules exist for vehicle physics, controls, OSM road conversion, road graph/geometry, props, traffic signals/AI, POIs, missions, passengers, map compaction and regional map selection.
 - Regional streaming is already wired into src/main.js: bus position is converted to geographic coordinates, candidate regions selected, map data fetched/merged and map objects rebuilt. Do not claim streaming is unimplemented.
-- Streaming uses broad regions, not fine-grained tiles. Some GeoJSON files exceed 25 MB; this is a major mobile download/memory risk.
+- Fine-grained tile generation, manifest validation, tile selection and a verified tile-file loader now exist as tested building blocks (PRs #24, #25, #27, #28, #29). Runtime still uses broad regional loading because generated tiles are currently a temporary Actions artifact, not a permanent runtime data URL.
+- Tile benchmark on checked-in MP-West data: 0.15° produced 240 tiles / 63.4 MB uncompressed / 6.05 MB largest tile; 0.075° produced 897 tiles / 80.2 MB uncompressed / 2.58 MB largest tile. The 0.075° artifact compressed to about 16.2 MB and passed full tile validation.
+- The 0.075° tile size is the current candidate because it keeps each tile below the 3 MB target; total data size and feature duplication still need optimization.
 - Region rebuild can reset mission state; preserve active mission and gameplay state in a later tested change.
 - Geographic conversion is an Indore-centered approximation; long-distance expansion requires proper projection/local-origin strategy.
 - Player bus GLB is recorded in ASSET_CREDITS.md as CC0 1.0; runtime loading and fallback exist, but visual fit and animations need browser validation.
-- README previously contained stale status statements; reconcile docs with current code.
+- Adaptive rendering quality profiles are wired for low/medium/high capability tiers (PR #26); they are heuristic profiles, not measured device benchmarks.
 
 ## Architecture invariants
 - Pure simulation/data modules must not import THREE or touch DOM.
@@ -49,6 +53,8 @@ Mobile-first, browser-playable 3D open-world Indian bus simulator. Existing stac
 10. Do not ask the user to run terminal commands; use repository CI workflows.
 
 ## Not yet verified
+- Permanent hosting/publishing of the generated tile manifest and tile files; runtime still uses regional data.
+- Runtime activation/unloading, bounded concurrent tile downloads, tile cache eviction and safe shared-resource disposal.
 - Real mobile browser rendering and touch ergonomics.
 - Low-end Android performance.
 - Regional boundary continuity and gap-free driving.
