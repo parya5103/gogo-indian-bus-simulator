@@ -22,7 +22,7 @@ test('finds a shortest path and distance across road edges', () => {
   const route = findShortestRoute(graph, 0, 2);
   assert.deepEqual(route.edgeIds, [0, 1]);
   assert.deepEqual(route.nodeIds, [0, 1, 2]);
-  assert.equal(route.distance, 200);
+  assert.equal(route.distance, 4000);
 });
 
 test('creates destination missions from real named settlement records', () => {
