@@ -106,6 +106,7 @@ let settlements = [];
 let fuelStations = [];
 let poiLabels = [];
 let missionOptions = [];
+let missionOriginId = null;
 let activeMission = null;
 let missionLine = null;
 let wallet = 0;
@@ -258,12 +259,16 @@ function refreshMissionOptions() {
   if (!graph || !settlements.length || !hud.missionSelect) return;
   const nearest = nearestSettlement(settlements, bus.position.x, bus.position.z);
   if (!nearest || nearest.distance > 18000) {
+    if (missionOriginId === null) return;
+    missionOriginId = null;
     hud.missionSelect.innerHTML = '<option value="">No mapped town nearby</option>';
     hud.missionSelect.disabled = true;
     hud.startMission.disabled = true;
     hud.missionStatus.textContent = 'Drive closer to a mapped town or village to find route missions.';
     return;
   }
+  if (missionOriginId === nearest.place.id) return;
+  missionOriginId = nearest.place.id;
   missionOptions = getSettlementMissions(graph, settlements, nearest.place, { maxDistance: 160000, limit: 10 });
   hud.missionSelect.innerHTML = '';
   for (const mission of missionOptions) {
