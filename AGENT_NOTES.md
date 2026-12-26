@@ -62,3 +62,11 @@ Mobile-first, browser-playable 3D open-world Indian bus simulator. Existing stac
 - Terrain height integration.
 - Browser behavior of GLB animations and wheel alignment.
 - Completeness/accuracy of every OSM POI.
+
+
+## Android-first product direction (2026-12-26)
+- Product target is a native Android game, not a browser release.
+- Godot 4.5.1 is selected for the new native runtime. The project lives in `game/`; open that folder in Godot.
+- The old Three.js/Vite project is legacy/reference material only. Do not add new browser-only gameplay features. Reuse its verified OSM data, source research and gameplay rules selectively after validating compatibility and licenses.
+- Phase 1 must produce a reproducible Android debug APK in GitHub Actions, plus a bootable native 3D driving scene and touch controls. Do not call the phase complete until CI export passes and physical Android installation/testing is recorded.
+- Follow `ANDROID_GAME_ROADMAP.md`; complete and verify each phase before starting the next. No speculative feature expansion across phases.

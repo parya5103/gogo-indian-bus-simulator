@@ -1,0 +1,227 @@
+extends Node3D
+
+const BusController = preload("res://scripts/vehicle_controller.gd")
+
+var bus: CharacterBody3D
+var camera: Camera3D
+var speed_label: Label
+var gear_label: Label
+var throttle_pressed := false
+var brake_pressed := false
+var steer_left_pressed := false
+var steer_right_pressed := false
+var speed_kmh := 0.0
+
+func _ready() -> void:
+	_build_world()
+	_build_bus()
+	_build_camera()
+	_build_hud()
+	_build_touch_controls()
+	get_tree().paused = false
+
+func _build_world() -> void:
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.18, 0.38, 0.62)
+	sky_material.sky_horizon_color = Color(0.68, 0.78, 0.84)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	environment.ambient_light_energy = 0.7
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	var ground := StaticBody3D.new()
+	ground.name = "Ground"
+	var ground_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(500.0, 500.0)
+	ground_mesh.mesh = plane
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color(0.20, 0.34, 0.18)
+	ground_material.roughness = 1.0
+	ground_mesh.material_override = ground_material
+	ground.add_child(ground_mesh)
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(500.0, 0.2, 500.0)
+	ground_collision.shape = ground_shape
+	ground_collision.position.y = -0.12
+	ground.add_child(ground_collision)
+	add_child(ground)
+
+	var road := MeshInstance3D.new()
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(12.0, 0.08, 240.0)
+	road.mesh = road_mesh
+	var road_material := StandardMaterial3D.new()
+	road_material.albedo_color = Color(0.12, 0.13, 0.14)
+	road_material.roughness = 0.95
+	road.material_override = road_material
+	road.position = Vector3(0.0, 0.02, -80.0)
+	add_child(road)
+
+	for z in range(-195, 40, 12):
+		var marker := MeshInstance3D.new()
+		var marker_mesh := BoxMesh.new()
+		marker_mesh.size = Vector3(0.18, 0.035, 5.0)
+		marker.mesh = marker_mesh
+		var marker_material := StandardMaterial3D.new()
+		marker_material.albedo_color = Color(0.92, 0.88, 0.66)
+		marker.material_override = marker_material
+		marker.position = Vector3(0.0, 0.09, float(z))
+		add_child(marker)
+
+func _build_bus() -> void:
+	bus = CharacterBody3D.new()
+	bus.name = "PlayerBus"
+	bus.position = Vector3(0.0, 0.1, 0.0)
+	bus.set_script(BusController)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(2.5, 2.5, 8.2)
+	body.mesh = body_mesh
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.78, 0.12, 0.08)
+	body_material.metallic = 0.18
+	body_material.roughness = 0.42
+	body.material_override = body_material
+	body.position.y = 1.55
+	bus.add_child(body)
+
+	var upper := MeshInstance3D.new()
+	var upper_mesh := BoxMesh.new()
+	upper_mesh.size = Vector3(2.34, 1.15, 5.8)
+	upper.mesh = upper_mesh
+	var glass_material := StandardMaterial3D.new()
+	glass_material.albedo_color = Color(0.10, 0.23, 0.31, 0.82)
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.metallic = 0.25
+	upper.material_override = glass_material
+	upper.position = Vector3(0.0, 3.25, -0.25)
+	bus.add_child(upper)
+
+	var bumper := MeshInstance3D.new()
+	var bumper_mesh := BoxMesh.new()
+	bumper_mesh.size = Vector3(2.55, 0.28, 0.22)
+	bumper.mesh = bumper_mesh
+	var bumper_material := StandardMaterial3D.new()
+	bumper_material.albedo_color = Color(0.12, 0.13, 0.14)
+	bumper.material_override = bumper_material
+	bumper.position = Vector3(0.0, 0.48, -4.12)
+	bus.add_child(bumper)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.5, 3.5, 8.2)
+	collision.shape = shape
+	collision.position.y = 1.7
+	bus.add_child(collision)
+	add_child(bus)
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.name = "ChaseCamera"
+	camera.current = true
+	camera.fov = 72.0
+	camera.position = Vector3(0.0, 7.5, 15.5)
+	add_child(camera)
+	camera.look_at(bus.global_position + Vector3(0.0, 1.8, -5.0), Vector3.UP)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(24.0, 20.0)
+	panel.custom_minimum_size = Vector2(210.0, 72.0)
+	layer.add_child(panel)
+	var stack := VBoxContainer.new()
+	panel.add_child(stack)
+	speed_label = Label.new()
+	speed_label.text = "0 km/h"
+	speed_label.add_theme_font_size_override("font_size", 30)
+	stack.add_child(speed_label)
+	gear_label = Label.new()
+	gear_label.text = "GEAR D"
+	gear_label.add_theme_font_size_override("font_size", 18)
+	stack.add_child(gear_label)
+
+func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float, action: String) -> void:
+	var button := Button.new()
+	button.text = title
+	button.anchor_left = anchor_left
+	button.anchor_top = anchor_top
+	button.anchor_right = anchor_right
+	button.anchor_bottom = anchor_bottom
+	button.offset_left = 12.0
+	button.offset_top = 12.0
+	button.offset_right = -12.0
+	button.offset_bottom = -12.0
+	button.add_theme_font_size_override("font_size", 22)
+	button.focus_mode = Control.FOCUS_NONE
+	parent.add_child(button)
+	button.button_down.connect(func(): _set_control(action, true))
+	button.button_up.connect(func(): _set_control(action, false))
+	button.mouse_exited.connect(func(): _set_control(action, false))
+
+func _build_touch_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TouchControls"
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(root)
+	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96, "left")
+	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96, "right")
+	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96, "brake")
+	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96, "throttle")
+
+func _set_control(action: String, pressed: bool) -> void:
+	match action:
+		"left": steer_left_pressed = pressed
+		"right": steer_right_pressed = pressed
+		"brake": brake_pressed = pressed
+		"throttle": throttle_pressed = pressed
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(bus):
+		return
+	var throttle := 1.0 if throttle_pressed or Input.is_action_pressed("accelerate") else 0.0
+	var brake := 1.0 if brake_pressed or Input.is_action_pressed("brake") else 0.0
+	var steering := 0.0
+	if steer_left_pressed or Input.is_action_pressed("steer_left"):
+		steering -= 1.0
+	if steer_right_pressed or Input.is_action_pressed("steer_right"):
+		steering += 1.0
+	bus.set_drive_input(throttle, brake, steering)
+	bus.physics_step(delta)
+	speed_kmh = abs(bus.velocity.dot(-bus.global_transform.basis.z)) * 3.6
+	speed_label.text = "%d km/h" % roundi(speed_kmh)
+	gear_label.text = "GEAR %s" % bus.current_gear
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(bus) or not is_instance_valid(camera):
+		return
+	var target := bus.global_position + bus.global_transform.basis * Vector3(0.0, 7.0, 15.0)
+	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
+	camera.look_at(bus.global_position + Vector3(0.0, 2.1, -5.0), Vector3.UP)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		throttle_pressed = false
+		brake_pressed = false
+		steer_left_pressed = false
+		steer_right_pressed = false
