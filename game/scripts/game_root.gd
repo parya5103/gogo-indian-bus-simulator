@@ -1,6 +1,7 @@
 extends Node3D
 
 const BusController = preload("res://scripts/vehicle_controller.gd")
+const HighwayEnvironment = preload("res://scripts/highway_environment.gd")
 
 var bus: CharacterBody3D
 var camera: Camera3D
@@ -23,7 +24,7 @@ var speed_kmh := 0.0
 var active_touches: Dictionary = {}
 
 func _ready() -> void:
-	_build_world()
+	HighwayEnvironment.build(self)
 	_build_bus()
 	_build_bus_details()
 	_build_cockpit()
