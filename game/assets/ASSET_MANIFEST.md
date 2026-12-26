@@ -24,8 +24,8 @@ License: CC0 1.0 Universal; complete license text: [LICENSE-Vuena-CC0.txt](licen
 | `vehicles/city_bus_lod2.glb` | [Tevy Low-Floor City Bus v1 LOD2](https://tevy.dev/models/city-bus/v1/lod2.glb) | CC0 1.0, 4,036 tris | Distant traffic LOD |
 | `vehicles/indian_tourist_bus.glb` | [Mint Indian Tourist Bus](https://mint.gg/free-3d-models/indian-tourist-bus) | CC0 1.0, 19,432 tris | Indian coach |
 | `vehicles/indian_state_transport_bus.glb` | [Mint Indian State Transport Bus](https://mint.gg/free-3d-models/indian-state-transport-bus) | CC0 1.0, 19,140 tris | State bus / traffic |
-| `vehicles/indian_auto_rickshaw.glb` | [Mint Indian Auto Rickshaw](https://mint.gg/free-3d-models/collection/india) | CC0 1.0, 19,616 tris | Three-wheeler traffic |
-| `vehicles/indian_decorated_truck.glb` | [Mint Indian Decorated Truck](https://mint.gg/free-3d-models/collection/vehicles-and-transport/realistic) | CC0 1.0, 19,076 tris | Highway traffic |
+| `vehicles/indian_auto_rickshaw.glb` | [Mint Indian Auto Rickshaw](https://mint.gg/free-3d-models/indian-auto-rickshaw) | CC0 1.0, 19,616 tris | Three-wheeler traffic |
+| `vehicles/indian_decorated_truck.glb` | [Mint Indian Decorated Truck](https://mint.gg/free-3d-models/indian-decorated-truck) | CC0 1.0, 19,076 tris | Highway traffic |
 | `environment/indian_bus_stand.glb` | [Mint Indian Bus Stand](https://mint.gg/free-3d-models/indian-bus-stand) | CC0 1.0, 19,688 tris | Stop / depot |
 | `environment/highway_truck_stop.glb` | [Mint Highway Truck Stop](https://mint.gg/free-3d-models/highway-truck-stop) | CC0 1.0, 19,864 tris | Highway fuel stop |
 | `environment/indian_village_house.glb` | [Mint Indian Village House](https://mint.gg/free-3d-models/indian-village-house) | CC0 1.0, 19,620 tris | Rural settlement |
