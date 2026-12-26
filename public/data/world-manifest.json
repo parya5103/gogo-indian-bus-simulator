@@ -1,0 +1,14 @@
+{
+  "regions": [
+    "indore",
+    "mp-west-southwest",
+    "mp-west-southeast",
+    "mp-west-northwest",
+    "mp-west-northeast"
+  ],
+  "generatedAt": "2026-12-26T17:18:13.395Z",
+  "featureCount": 126577,
+  "source": "OpenStreetMap contributors",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
+}

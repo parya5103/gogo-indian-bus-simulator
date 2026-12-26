@@ -1,0 +1,14 @@
+{
+  "region": "mp-west-northwest",
+  "bounds": {
+    "south": 22.4,
+    "west": 74.2,
+    "north": 23.55,
+    "east": 75.35
+  },
+  "generatedAt": "2026-12-26T17:18:03.791Z",
+  "featureCount": 18847,
+  "source": "OpenStreetMap contributors",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
+}
