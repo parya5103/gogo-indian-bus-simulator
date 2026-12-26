@@ -35,3 +35,13 @@ test('invalid and unsupported geometry is safely ignored', () => {
     { type: 'Feature', properties: { name: 'Village', place: 'village' }, geometry: { type: 'MultiPoint', coordinates: [] } },
   ] }), []);
 });
+
+test('includes names for major mapped roads', () => {
+  const data = { type: 'FeatureCollection', features: [
+    { type: 'Feature', id: 'way/99', properties: { name: 'AB Road', highway: 'primary' }, geometry: { type: 'LineString', coordinates: [[75.8, 22.7], [75.81, 22.71]] } },
+  ] };
+  const roads = getWorldPOIs(data);
+  assert.equal(roads.length, 1);
+  assert.equal(roads[0].category, 'road');
+  assert.equal(roads[0].name, 'AB Road');
+});
