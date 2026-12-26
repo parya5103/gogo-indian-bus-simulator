@@ -13,7 +13,8 @@
     "map:merge": "node scripts/merge-world-data.mjs",
     "map:mp-west": "node scripts/fetch-mp-west.mjs",
     "map:compact": "node scripts/compact-world-data.mjs",
-    "validate:world": "node scripts/validate-world-data.mjs"
+    "validate:world": "node scripts/validate-world-data.mjs",
+    "map:tiles": "node scripts/build-world-tiles.mjs"
   },
   "dependencies": {
     "osmtogeojson": "^3.0.0-beta.5",
