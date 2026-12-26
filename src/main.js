@@ -10,6 +10,7 @@ import { createSignals, signalState } from './traffic/signals.js';
 import { createTraffic, stepTraffic } from './traffic/ai-vehicles.js';
 import { getWorldPOIs } from './world/world-pois.js';
 import { getSettlementMissions, nearestSettlement } from './world/missions.js';
+import { boardPassengers, completePassengerTrip } from './game/passengers.js';
 import './style.css';
 
 const mount = document.querySelector('#game');
@@ -163,7 +164,7 @@ let missionOptions = [];
 let missionOriginId = null;
 let activeMission = null;
 let missionLine = null;
-let wallet = 0;
+let passengerState = { passengers: 0, wallet: 0, completedTrips: 0, servedStopIds: [] };
 let spawn = { x: 0, z: 0, heading: 0 };
 let mapReady = false;
 
@@ -342,6 +343,7 @@ function startSelectedMission() {
   const mission = missionOptions.find((item) => item.id === hud.missionSelect.value) || missionOptions[0];
   if (!mission || !graph) return;
   activeMission = mission;
+  passengerState = { ...passengerState, servedStopIds: [] };
   if (missionLine) { scene.remove(missionLine); missionLine.geometry.dispose(); missionLine.material.dispose(); }
   const positions = [];
   mission.edgeIds.forEach((edgeId, i) => {
@@ -363,8 +365,10 @@ function updateMissionProgress() {
   if (!activeMission || !graph) return;
   const destination = activeMission.destination;
   if (Math.hypot(destination.x - bus.position.x, destination.z - bus.position.z) < 45) {
-    wallet += Math.round(250 + activeMission.distance * 0.035);
-    hud.cashValue.textContent = `WALLET ₹${wallet.toLocaleString('en-IN')}`;
+    passengerState = completePassengerTrip(passengerState);
+    passengerState.wallet += Math.round(250 + activeMission.distance * 0.035);
+    hud.cashValue.textContent = `WALLET ₹${passengerState.wallet.toLocaleString('en-IN')}`;
+    hud.passengers.textContent = `PASSENGERS 0 / 50 · TRIPS ${passengerState.completedTrips}`;
     hud.missionStatus.textContent = `MISSION COMPLETE · Arrived at ${destination.name}. Fare added to wallet.`;
     activeMission = null;
     return;
@@ -599,6 +603,8 @@ const hud = {
   startMission: document.querySelector('#start-mission'),
   missionStatus: document.querySelector('#mission-status'),
   cashValue: document.querySelector('#cash-value'),
+  passengers: document.querySelector('#passengers'),
+  pickup: document.querySelector('#pickup'),
 };
 
 function toggleCamera() { cameraMode = (cameraMode + 1) % 2; }
@@ -646,6 +652,24 @@ function resetBus() {
   bus.rotation.y = spawn.heading;
 }
 
+function pickupPassengers() {
+  if (Math.abs(vehicle.speed) > 0.5 || passengerState.passengers >= 50) return;
+  const nearest = worldPOIs.filter((poi) => poi.category === 'bus_stop').reduce((best, poi) => {
+    const distance = Math.hypot(poi.x - bus.position.x, poi.z - bus.position.z);
+    return distance < (best?.distance ?? Infinity) ? { poi, distance } : best;
+  }, null);
+  if (!nearest || nearest.distance > 14) return;
+  const before = passengerState.passengers;
+  passengerState = boardPassengers(passengerState, nearest.poi);
+  const boarded = passengerState.passengers - before;
+  hud.cashValue.textContent = `WALLET ₹${passengerState.wallet.toLocaleString('en-IN')}`;
+  hud.passengers.textContent = `PASSENGERS ${passengerState.passengers} / 50`;
+  hud.missionStatus.textContent = boarded
+    ? `${boarded} passengers boarded at ${nearest.poi.name}. Ticket fare collected.`
+    : `No seats available at ${nearest.poi.name}.`;
+  hud.pickup.classList.add('hidden');
+}
+
 function refuel() {
   const station = fuelStations.reduce((best, poi) => {
     const distance = Math.hypot(poi.x - bus.position.x, poi.z - bus.position.z);
@@ -677,6 +701,7 @@ document.querySelector('#lights').addEventListener('click', toggleHeadlights);
 hud.indLeft.addEventListener('click', () => setIndicator('left'));
 hud.indRight.addEventListener('click', () => setIndicator('right'));
 hud.refuel.addEventListener('click', refuel);
+hud.pickup.addEventListener('click', pickupPassengers);
 hud.reset.addEventListener('click', resetBus);
 hud.startMission?.addEventListener('click', startSelectedMission);
 for (const button of hud.gearbox.querySelectorAll('button')) {
@@ -847,6 +872,13 @@ function animate(now) {
     const stopped = Math.abs(vehicle.speed) < 0.5;
     const nearFuelStation = stopped && fuelStations.some((station) => Math.hypot(station.x - bus.position.x, station.z - bus.position.z) < 28);
     hud.refuel.classList.toggle('hidden', !(nearFuelStation && vehicle.fuel < 95));
+    const nearestBusStop = worldPOIs.filter((poi) => poi.category === 'bus_stop').reduce((best, poi) => {
+      const distance = Math.hypot(poi.x - bus.position.x, poi.z - bus.position.z);
+      return distance < (best?.distance ?? Infinity) ? { poi, distance } : best;
+    }, null);
+    const canPickup = stopped && passengerState.passengers < 50 && nearestBusStop && nearestBusStop.distance < 14
+      && !passengerState.servedStopIds.includes(nearestBusStop.poi.id);
+    hud.pickup.classList.toggle('hidden', !canPickup);
     for (const item of poiLabels) {
       const distance = Math.hypot(item.poi.x - bus.position.x, item.poi.z - bus.position.z);
       item.sprite.visible = distance <= item.range;
