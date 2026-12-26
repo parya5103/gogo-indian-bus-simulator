@@ -54,6 +54,7 @@ try {
 document.querySelector('#notice').textContent=mapReady?'Indore OpenStreetMap roads loaded · OSM attribution':'Prototype ready. Run npm run map:indore to download real Indore roads.';
 
 const input={throttle:0,brake:0,steer:0};
+const touchInput={throttle:0,brake:0,steer:0};
 let vehicle={speed:0,steering:0};
 let cameraMode=0;
 const keys=new Set();
@@ -65,24 +66,21 @@ document.querySelector('#camera').addEventListener('click',toggleCamera);
 document.querySelector('#horn').addEventListener('click',honk);
 for(const button of document.querySelectorAll('[data-control]')){
  const {control,value}=button.dataset;
- const start=e=>{e.preventDefault();input[control]=Number(value);button.setPointerCapture?.(e.pointerId);};
- const end=()=>{input[control]=0;};
+ const start=e=>{e.preventDefault();touchInput[control]=Number(value);button.setPointerCapture?.(e.pointerId);};
+ const end=()=>{touchInput[control]=0;};
  button.addEventListener('pointerdown',start);button.addEventListener('pointerup',end);button.addEventListener('pointercancel',end);button.addEventListener('lostpointercapture',end);
 }
 let last=performance.now();
 function animate(now){
  requestAnimationFrame(animate);
  const dt=Math.min((now-last)/1000,.05);last=now;
- input.throttle=keys.has('w')||keys.has('arrowup')?1:input.throttle;
- input.brake=keys.has('s')||keys.has('arrowdown')?1:input.brake;
- input.steer=keys.has('a')||keys.has('arrowleft')?-1:keys.has('d')||keys.has('arrowright')?1:input.steer;
+ input.throttle=keys.has('w')||keys.has('arrowup')?1:touchInput.throttle;
+ input.brake=keys.has('s')||keys.has('arrowdown')?1:touchInput.brake;
+ input.steer=keys.has('a')||keys.has('arrowleft')?-1:keys.has('d')||keys.has('arrowright')?1:touchInput.steer;
  vehicle=stepVehicle(vehicle,input,dt);
  bus.rotation.y-=vehicle.steering*vehicle.speed*.012*dt;
  const forward=new THREE.Vector3(Math.sin(bus.rotation.y),0,-Math.cos(bus.rotation.y));
  bus.position.addScaledVector(forward,vehicle.speed*dt);
- if(!keys.has('w')&&!keys.has('arrowup')&&input.throttle===0)input.throttle=0;
- if(!keys.has('s')&&!keys.has('arrowdown')&&input.brake===0)input.brake=0;
- if(!keys.has('a')&&!keys.has('arrowleft')&&!keys.has('d')&&!keys.has('arrowright'))input.steer=0;
  if(cameraMode===0){const target=bus.position.clone().add(new THREE.Vector3(0,7,14).applyAxisAngle(new THREE.Vector3(0,1,0),bus.rotation.y));camera.position.lerp(target,.09);camera.lookAt(bus.position.x,bus.position.y+1,bus.position.z);}
  else {const offset=new THREE.Vector3(0,3.2,-1.2).applyAxisAngle(new THREE.Vector3(0,1,0),bus.rotation.y);camera.position.copy(bus.position).add(offset);camera.lookAt(bus.position.clone().add(forward.multiplyScalar(18)).add(new THREE.Vector3(0,2,0)));}
  document.querySelector('#speed').textContent=String(Math.round(vehicle.speed*3.6));
