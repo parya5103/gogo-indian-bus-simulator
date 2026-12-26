@@ -18,8 +18,7 @@ for (const chunk of MP_WEST_CHUNKS) {
   if (stderr) process.stderr.write(stderr);
 }
 
-console.log('\n=== Merging Indore + MP west chunks ===');
-const regions = MP_WEST_MERGE_REGIONS.join(',');
-const { stdout, stderr } = await run(process.execPath, ['scripts/merge-world-data.mjs', `--regions=${regions}`], { maxBuffer: 32 * 1024 * 1024 });
+console.log('\n=== Building compact regional playable maps ===');
+const { stdout, stderr } = await run(process.execPath, ['scripts/compact-world-data.mjs'], { maxBuffer: 32 * 1024 * 1024 });
 if (stdout) process.stdout.write(stdout);
 if (stderr) process.stderr.write(stderr);
