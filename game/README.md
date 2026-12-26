@@ -23,3 +23,10 @@ The placeholder bus and road prove the Android runtime foundation only. They are
 
 ## Build
 The workflow `.github/workflows/android-native.yml` imports the project, validates it headlessly and exports a debug APK as a GitHub Actions artifact. A signed Play Store AAB requires release signing credentials and will be configured only for a release build.
+
+## World vertical slice (in progress)
+- Replaced the flat green blockout world in the Android scene with a locally generated Indian highway environment.
+- Added a continuous 900 m three-lane asphalt road, solid edge lines, broken centre markings, gravel shoulders, guardrails and a physical road collision surface.
+- Added batched roadside neem-tree silhouettes, distant dry Central Indian ridgelines, route boards naming Indore, Dhar and Barwani, a roadside dhaba, village shop and a gram-seva bus stop.
+- Added a dedicated headless scene regression test. The Android export workflow now requires the environment test to pass before packaging.
+- This is a first art-direction/geometry slice, not the final 3 km authored route or the final environment art. Terrain elevation, detailed PBR materials, asset-based buildings, road curvature and the player coach integration remain open acceptance items.
