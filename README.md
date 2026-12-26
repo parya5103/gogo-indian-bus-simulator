@@ -8,6 +8,8 @@ A mobile-first, browser-playable 3D Indian bus driving game built with Three.js 
 - OSM road conversion, road graph and road mesh generation.
 - Named settlements, mapped roads/route refs, fuel stations, bus stops and food POIs where present in source data.
 - Regional MP-West map data and runtime regional loading.
+- Geographic tile generator, manifest/hash validation, neighbor prefetch selector and verified single-tile loader (not yet wired into runtime).
+- Adaptive low/medium/high rendering profiles based on browser device capability hints.
 - AI traffic, traffic signals, roadside props, passenger pickup, route missions, fuel and damage systems.
 - Keyboard and mobile touch input, HUD and camera modes.
 
@@ -39,13 +41,16 @@ Map data commands:
 - npm run map:indore
 - npm run map:mp-west
 - npm run map:compact
+- npm run map:tiles
+- npm run validate:tiles
 
 Map download scripts use public OpenStreetMap/Overpass data sources and may be subject to endpoint rate limits. Validate generated data before commit or shipping.
 
 ## World data and limitations
 - Current geographic focus: Indore and MP-West regional chunks covering the Indore–Ujjain–Khargone–Barwani belt.
 - Geographic names and POIs appear only when present in source data; missing names are not invented.
-- Runtime region streaming exists, but chunks are still large. Fine-grained tile streaming, robust local-origin rebasing and guaranteed long-distance road continuity remain future engineering work.
+- Runtime region streaming exists, but the game still loads broad region files. The tile pipeline has been benchmarked on the checked-in MP-West dataset: a 0.075° grid produces 897 tiles, about 80.2 MB uncompressed, with a largest tile of about 2.58 MB (about 16.2 MB as a compressed CI artifact). This dataset is currently a temporary CI artifact, not a permanent runtime URL.
+- Runtime tile activation/unloading, bounded cache lifecycle, robust local-origin rebasing and guaranteed long-distance road continuity remain future work.
 - Terrain elevation, detailed bridges, curated Indian roadside assets and low-end Android profiling remain unfinished.
 - The game should retain a playable fallback if a map tile or remote bus model cannot load.
 
