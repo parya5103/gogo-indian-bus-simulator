@@ -650,7 +650,8 @@ if (wheelEl) {
 
 // ----------------------------------------------------------------- loading
 try {
-  let response = await fetch('/data/indore-world.geojson');
+  let response = await fetch('/data/world.geojson');
+  if (!response.ok) response = await fetch('/data/indore-world.geojson');
   if (!response.ok) response = await fetch('/data/indore-roads.geojson');
   if (response.ok) {
     const worldData = await response.json();
