@@ -79,6 +79,8 @@ jobs:
           fi
           godot --headless --path game --script res://tests/vehicle_controller_test.gd 2>&1 | tee /tmp/godot-tests.log
           grep -q "PASS: reverse, service brake, handbrake and coast-stop tests" /tmp/godot-tests.log
+          godot --headless --path game --script res://tests/highway_environment_test.gd 2>&1 | tee /tmp/highway-tests.log
+          grep -q "PASS: Indian highway environment geometry, collision, vegetation batching and landmarks" /tmp/highway-tests.log
           grep -q "ASSET_IMPORT_PASS res://assets/vehicles/indian_tourist_bus.glb" /tmp/godot-tests.log
 
       - name: Export Android APK
