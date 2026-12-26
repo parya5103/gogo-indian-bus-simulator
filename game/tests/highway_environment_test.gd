@@ -13,6 +13,8 @@ func _run() -> void:
 		return
 	if not _check(root.get_node_or_null("GroundCollision") is StaticBody3D, "terrain collision body must exist"):
 		return
+	if not _check(root.get_node_or_null("HighwayRoadCollision") is StaticBody3D, "road surface must have its own collision body"):
+		return
 	var road := root.get_node("NH_ThreeLane_Asphalt") as MeshInstance3D
 	if not _check(road.mesh != null and road.mesh.get_aabb().size.z >= 899.0, "highway must provide a long continuous road segment"):
 		return
