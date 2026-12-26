@@ -52,6 +52,7 @@ try {
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
       canvas: document.querySelector('#game canvas')?.getBoundingClientRect().width ?? 0,
+      overflowing: [...document.querySelectorAll('body *')].map((el) => ({ tag: el.tagName, id: el.id, className: typeof el.className === 'string' ? el.className : '', right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width), whiteSpace: getComputedStyle(el).whiteSpace })).filter((item) => item.right > window.innerWidth + 1).slice(0, 8),
     }));
     assert.ok(dimensions.document <= dimensions.viewport + 1, `horizontal overflow at ${viewport.width}px: ${JSON.stringify(dimensions)}`);
     assert.ok(Math.abs(dimensions.canvas - viewport.width) <= 1, `canvas should fill ${viewport.width}px viewport`);
