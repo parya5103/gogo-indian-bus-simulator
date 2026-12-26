@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stepVehicle, applyDamage } from './physics/vehicle.js';
 import { steerFromDrag, gearDisplay } from './physics/controls.js';
 import { getRoadSegments } from './world/osm-roads.js';
@@ -95,6 +96,59 @@ for (const x of [-1.05, 1.05]) {
   headlightBeams.push(beam);
 }
 scene.add(bus);
+let busMixer = null;
+let importedBusModel = null;
+
+async function loadOpenSourceBusModel() {
+  try {
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync('https://cdn.3dassets.dev/assets/34194/v1/model.glb');
+    importedBusModel = gltf.scene;
+    // Asset uses +Z forward; the simulator's forward axis is -Z.
+    importedBusModel.rotation.y = Math.PI;
+    bus.add(importedBusModel);
+    // Remove the placeholder body after the licensed model has loaded. Keep
+    // the SpotLights attached to the bus group for the existing headlight logic.
+    for (const child of [...bus.children]) {
+      if (child !== importedBusModel && child.isMesh) bus.remove(child);
+    }
+
+    // Retain working headlight, brake-light and indicator feedback on the
+    // imported model rather than the prototype body.
+    const frontIndicators = [];
+    const rearIndicators = [];
+    for (const x of [-0.88, 0.88]) {
+      const headlamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), headlampMaterial);
+      headlamp.position.set(x, 0.78, 6.04);
+      importedBusModel.add(headlamp);
+      const brakeLamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), brakeMaterial);
+      brakeLamp.position.set(x, 0.82, -6.04);
+      importedBusModel.add(brakeLamp);
+    }
+    for (const side of ['left', 'right']) {
+      const x = side === 'left' ? 1.2 : -1.2;
+      for (const z of [5.98, -5.98]) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.16), indicatorMaterials[side]);
+        lamp.position.set(x, 1.42, z);
+        importedBusModel.add(lamp);
+        (z > 0 ? frontIndicators : rearIndicators).push({ side, lamp });
+      }
+    }
+    indicatorLamps.left = [frontIndicators.find((item) => item.side === 'left')?.lamp, rearIndicators.find((item) => item.side === 'left')?.lamp];
+    indicatorLamps.right = [frontIndicators.find((item) => item.side === 'right')?.lamp, rearIndicators.find((item) => item.side === 'right')?.lamp];
+    for (const beam of headlightBeams) {
+      beam.position.set(beam.position.x, 1.05, -5.8);
+      beam.target.position.set(beam.position.x, 0, -35);
+    }
+    busMixer = new THREE.AnimationMixer(importedBusModel);
+    const rolling = gltf.animations.find((clip) => /roll/i.test(clip.name));
+    if (rolling) busMixer.clipAction(rolling).play();
+    console.info('Loaded CC0 City Bus Single Decker model from 3DAssets.dev');
+  } catch (error) {
+    console.warn('Open-source bus model could not be loaded; using the procedural fallback.', error);
+  }
+}
+loadOpenSourceBusModel();
 
 // ------------------------------------------------------------- map loading
 let graph = null;
@@ -696,6 +750,7 @@ function animate(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   simTime += dt;
+  busMixer?.update(dt);
 
   input.throttle = keys.has('w') || keys.has('arrowup') ? 1 : touchInput.throttle;
   input.brake = keys.has('s') || keys.has('arrowdown') ? 1 : touchInput.brake;
