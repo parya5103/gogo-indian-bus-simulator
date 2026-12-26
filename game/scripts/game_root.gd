@@ -284,6 +284,9 @@ func _build_world_assets() -> void:
 	_spawn_glb("res://assets/environment/indian_village_scene.glb", Vector3(-23.0, 0.0, -74.0), Vector3(4.0, 4.0, 4.0))
 	_spawn_glb("res://assets/vehicles/city_bus_lod1.glb", Vector3(-8.0, 0.0, -42.0), Vector3.ONE)
 	_spawn_glb("res://assets/vehicles/indian_tourist_bus.glb", Vector3(0.0, 0.0, -62.0), Vector3(4.0, 4.0, 4.0))
+	_spawn_glb("res://assets/vehicles/indian_state_transport_bus.glb", Vector3(-8.0, 0.0, -68.0), Vector3(4.0, 4.0, 4.0))
+	_spawn_glb("res://assets/vehicles/indian_auto_rickshaw.glb", Vector3(-4.5, 0.0, -28.0), Vector3(2.5, 2.5, 2.5))
+	_spawn_glb("res://assets/vehicles/indian_decorated_truck.glb", Vector3(13.0, 0.0, -76.0), Vector3(4.0, 4.0, 4.0))
 
 func _spawn_glb(path: String, world_position: Vector3, model_scale: Vector3) -> void:
 	if not ResourceLoader.exists(path):
