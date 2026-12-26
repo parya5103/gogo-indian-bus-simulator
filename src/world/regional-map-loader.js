@@ -10,6 +10,9 @@ export function worldToGeoCoordinate(x, z, origin = ORIGIN) {
 
 export function selectRegionsToLoad(regions, latitude, longitude, loaded = [], marginDegrees = 0.08) {
   const loadedSet = new Set(loaded);
+  const loadedRegions = (regions || []).filter((region) => loadedSet.has(region.region));
+  if (loadedRegions.some((region) => latitude >= region.bounds.south && latitude <= region.bounds.north
+    && longitude >= region.bounds.west && longitude <= region.bounds.east)) return [];
   return (regions || [])
     .filter((region) => !loadedSet.has(region.region)
       && latitude >= region.bounds.south - marginDegrees
