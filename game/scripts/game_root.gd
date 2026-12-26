@@ -100,7 +100,7 @@ func _build_world() -> void:
 func _build_bus() -> void:
 	bus = CharacterBody3D.new()
 	bus.name = "PlayerBus"
-	bus.position = Vector3(0.0, 0.1, 0.0)
+	bus.position = Vector3(0.0, 0.0, 0.0)
 	bus.set_script(BusController)
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
@@ -140,7 +140,7 @@ func _build_bus() -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.5, 3.5, 8.2)
 	collision.shape = shape
-	collision.position.y = 2.05
+	collision.position.y = 1.8
 	bus.add_child(collision)
 	add_child(bus)
 
@@ -161,7 +161,7 @@ func _build_bus_details() -> void:
 			rubber.roughness = 0.96
 			tyre.material_override = rubber
 			tyre.rotation.z = PI * 0.5
-			tyre.position = Vector3(side * 1.28, 1.04, axle_z)
+			tyre.position = Vector3(side * 1.28, 0.72, axle_z)
 			bus.add_child(tyre)
 			wheel_nodes.append(tyre)
 			var hub := MeshInstance3D.new()
