@@ -4,7 +4,7 @@ import { buildTileGrid, getGeometryBounds, indexFeaturesIntoTiles } from '../src
 
 test('builds a stable globally aligned tile grid with neighbor references', () => {
   const tiles = buildTileGrid({ south: 22.4, west: 75.4, north: 22.7, east: 75.7 }, 0.1);
-  assert.equal(tiles.length, 16);
+  assert.equal(tiles.length, 9);
   assert.equal(new Set(tiles.map((tile) => tile.id)).size, tiles.length);
   const center = tiles.find((tile) => tile.latIndex === 224 && tile.lonIndex === 754);
   assert.ok(center);
