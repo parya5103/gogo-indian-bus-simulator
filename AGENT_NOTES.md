@@ -1,34 +1,58 @@
 # AGENT_NOTES
 
-Project notes for future development sessions.
+Read ARCHITECTURE.md, GAME_DESIGN.md and ASSET_RESEARCH.md before structural changes.
 
 ## Purpose
-
-Open-world Indian bus driving game (Indore prototype), Vite + Three.js, no build-time deps beyond three/osmtogeojson/vite.
+Mobile-first, browser-playable 3D open-world Indian bus simulator. Existing stack is Vite + Three.js + native ES modules. Do not migrate engines.
 
 ## Commands
+- npm test — Node test runner for pure logic.
+- npm run build — production Vite build.
+- npm run map:indore — fetch Indore OSM data.
+- npm run map:mp-west — fetch MP-West OSM chunks.
+- npm run map:compact — compact generated map data.
+- npm run dev — local development server.
 
-- `npm run map:indore` — download OSM road geometry to `public/data/indore-roads.geojson` (Overpass + mirror fallback).
-- `npm test` — `node --test` (pure logic only; no browser needed).
-- `npm run dev` / `npm run build`.
+## Audited baseline (2026-12-26)
+- Main branch head: b2561c07478064f6e3f50d99b751f0ccc01f1a70 (PR #12).
+- Three.js 0.181.x, Vite 7.x, osmtogeojson.
+- src/main.js still owns too many runtime responsibilities; decompose incrementally behind tested interfaces.
+- Pure modules exist for vehicle physics, controls, OSM road conversion, road graph/geometry, props, traffic signals/AI, POIs, missions, passengers, map compaction and regional map selection.
+- Regional streaming is already wired into src/main.js: bus position is converted to geographic coordinates, candidate regions selected, map data fetched/merged and map objects rebuilt. Do not claim streaming is unimplemented.
+- Streaming uses broad regions, not fine-grained tiles. Some GeoJSON files exceed 25 MB; this is a major mobile download/memory risk.
+- Region rebuild can reset mission state; preserve active mission and gameplay state in a later tested change.
+- Geographic conversion is an Indore-centered approximation; long-distance expansion requires proper projection/local-origin strategy.
+- Player bus GLB is recorded in ASSET_CREDITS.md as CC0 1.0; runtime loading and fallback exist, but visual fit and animations need browser validation.
+- README previously contained stale status statements; reconcile docs with current code.
 
-## Architecture decisions (2026-12)
+## Architecture invariants
+- Pure simulation/data modules must not import THREE or touch DOM.
+- Keep WGS84 source coordinates separate from local metric simulation coordinates.
+- India drives on the left.
+- Use deterministic seeds for procedural placement.
+- Never invent real names, road refs, fuel brands or POIs.
+- Preserve OSM attribution/ODbL notices.
+- Shared textures/materials must not be disposed while another active tile references them.
+- Preserve current playable world if tile fetch/parse/validation fails.
+- Keep procedural bus fallback if GLB loading fails.
 
-- All game logic (physics, road graph, geometry, props, signals, AI traffic) is pure ES modules under `src/` with zero `three` imports so `node --test` covers them. Only `src/main.js` touches THREE/DOM.
-- Projection origin: Indore (22.7196, 75.8577). `projectOsmCoordinate` maps lon/lat to local meters; z is negated lat.
-- Road graph: nodes keyed by 0.1 m grid of projected coordinates; ways split at points shared by 2+ ways (intersections). India drives on the left: lane offset is to the left of travel direction.
-- Traffic AI: per-vehicle `s` (arc length) + `dir` on graph edges; car-following by lane grouping; red-light stop uses a `holdingRed` flag to prevent oscillation around the stop line.
-- Props: deterministic mulberry32(seed 42); guard `roadwayClearance` keeps props off crossing roads near junctions (skip placement when clearance < margin).
-- Damage/fuel: `stepVehicle` returns a fresh state object; `applyDamage` pure. Collisions add damage with a 1 s cooldown per AI vehicle.
+## Development protocol
+1. Read architecture/design/asset research docs.
+2. Inspect main branch and related tests before editing.
+3. For behavior changes, use red-green-refactor: failing tests first, smallest implementation, targeted and full tests.
+4. One PR = one coherent change; do not combine map, physics, asset and UI rewrites.
+5. Do not import third-party code/assets until exact license is checked and recorded.
+6. Add/update ASSET_CREDITS.md for every shipped third-party asset.
+7. Add schema validation, tile continuity tests and map size reporting before changing map generation.
+8. Run npm test and npm run build in CI; do not claim browser/device QA unless performed.
+9. Record file sizes, source provenance, known limitations and rollback plan in PR.
+10. Do not ask the user to run terminal commands; use repository CI workflows.
 
-## Verified
-
-- 42 node:test assertions across 8 suites (run in a sandbox against the exact repo files; ESM shimmed).
-- NOT verified in this environment: `npm run build` (Vite), browser rendering, touch UX, real device performance. No node/npm available in the sandbox; CI covers tests+build on push.
-
-## Known limitations / next steps
-
-- Traffic signals use one lamp head per junction (dominant axis shown); per-approach signal heads would be more realistic.
-- No pedestrian, no passenger/route logic yet (roadmap items 2-3).
-- Bus is still box geometry; real model asset pending.
-- `nearestEdge` is O(edges) per call, throttled to every 0.3 s for the speed-limit HUD.
+## Not yet verified
+- Real mobile browser rendering and touch ergonomics.
+- Low-end Android performance.
+- Regional boundary continuity and gap-free driving.
+- Long-distance origin rebasing.
+- Terrain height integration.
+- Browser behavior of GLB animations and wheel alignment.
+- Completeness/accuracy of every OSM POI.
