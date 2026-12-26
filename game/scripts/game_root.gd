@@ -8,6 +8,7 @@ var speed_label: Label
 var gear_label: Label
 var engine_label: Label
 var fuel_label: Label
+var camera_mode := 0
 var wheel_nodes: Array[MeshInstance3D] = []
 var throttle_pressed := false
 var brake_pressed := false
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_build_world()
 	_build_bus()
 	_build_bus_details()
+	_build_cockpit()
 	_build_camera()
 	_build_hud()
 	_build_touch_controls()
@@ -198,6 +200,52 @@ func _add_bus_box(size: Vector3, local_position: Vector3, color: Color) -> void:
 	part.position = local_position
 	bus.add_child(part)
 
+func _build_cockpit() -> void:
+	# Driver cabin: dashboard, steering wheel, driver's seat and passenger rows.
+	_add_bus_box(Vector3(2.05, 0.28, 1.05), Vector3(0.0, 2.15, -2.95), Color(0.075, 0.085, 0.095))
+	_add_bus_box(Vector3(1.92, 0.12, 0.22), Vector3(0.0, 2.28, -3.52), Color(0.16, 0.17, 0.18))
+	_add_bus_box(Vector3(0.78, 0.22, 0.16), Vector3(0.0, 2.0, -3.48), Color(0.12, 0.13, 0.14))
+	var steering_wheel := MeshInstance3D.new()
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = 0.29
+	wheel_mesh.outer_radius = 0.34
+	wheel_mesh.rings = 12
+	wheel_mesh.ring_segments = 24
+	steering_wheel.mesh = wheel_mesh
+	steering_wheel.rotation.x = deg_to_rad(68.0)
+	steering_wheel.position = Vector3(-0.58, 2.05, -3.35)
+	var wheel_material := StandardMaterial3D.new()
+	wheel_material.albedo_color = Color(0.045, 0.05, 0.055)
+	steering_wheel.material_override = wheel_material
+	bus.add_child(steering_wheel)
+	_add_bus_box(Vector3(0.72, 0.95, 0.72), Vector3(-0.58, 1.65, -2.25), Color(0.12, 0.14, 0.16))
+	_add_bus_box(Vector3(0.78, 0.18, 0.78), Vector3(-0.58, 1.18, -2.25), Color(0.10, 0.11, 0.12))
+	# Passenger seat silhouettes make the cabin read as a coach, not a box.
+	for row in range(5):
+		for side in [-0.55, 0.55]:
+			var z := -0.45 + float(row) * 1.05
+			_add_bus_box(Vector3(0.68, 0.78, 0.22), Vector3(side, 2.0, z), Color(0.16, 0.20, 0.23))
+			_add_bus_box(Vector3(0.68, 0.16, 0.62), Vector3(side, 1.55, z + 0.20), Color(0.20, 0.24, 0.27))
+	# Exterior mirrors on long arms, both sides.
+	for side in [-1.0, 1.0]:
+		_add_bus_box(Vector3(0.10, 0.10, 0.72), Vector3(side * 1.48, 3.12, -3.45), Color(0.08, 0.09, 0.10))
+		_add_bus_box(Vector3(0.16, 0.42, 0.12), Vector3(side * 1.54, 3.12, -3.82), Color(0.06, 0.07, 0.08))
+	# Windshield pillars and a distinct front glass panel.
+	for side in [-1.0, 1.0]:
+		_add_bus_box(Vector3(0.09, 1.18, 0.12), Vector3(side * 1.08, 3.22, -4.08), Color(0.16, 0.17, 0.18))
+	_add_bus_box(Vector3(1.98, 0.10, 0.10), Vector3(0.0, 3.82, -4.08), Color(0.16, 0.17, 0.18))
+	var windshield := MeshInstance3D.new()
+	var glass := BoxMesh.new()
+	glass.size = Vector3(1.98, 0.92, 0.025)
+	windshield.mesh = glass
+	windshield.position = Vector3(0.0, 3.28, -4.055)
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.20, 0.36, 0.43, 0.38)
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness = 0.12
+	windshield.material_override = glass_mat
+	bus.add_child(windshield)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "ChaseCamera"
@@ -262,10 +310,13 @@ func _build_touch_controls() -> void:
 	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96)
 	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 	_make_hold_button(root, "REVERSE", 0.43, 0.78, 0.57, 0.96)
+	_make_hold_button(root, "VIEW", 0.88, 0.03, 0.99, 0.16)
 
 func _action_at_screen_position(position: Vector2) -> String:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var point := Vector2(position.x / viewport_size.x, position.y / viewport_size.y)
+	if point.y < 0.18 and point.x >= 0.86:
+		return "camera"
 	if point.y < 0.69:
 		return ""
 	if point.x < 0.14:
@@ -290,7 +341,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var action := _action_at_screen_position(event.position)
-			if action != "":
+			if action == "camera":
+				camera_mode = (camera_mode + 1) % 2
+			elif action != "":
 				active_touches[event.index] = action
 		else:
 			active_touches.erase(event.index)
@@ -325,9 +378,11 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(bus) or not is_instance_valid(camera):
 		return
-	var target := bus.global_position + bus.global_transform.basis * Vector3(0.0, 7.0, 15.0)
+	var local_camera := Vector3(-0.58, 2.72, -2.72) if camera_mode == 1 else Vector3(0.0, 7.5, 15.5)
+	var look_target := Vector3(0.0, 2.45, -18.0) if camera_mode == 1 else Vector3(0.0, 2.1, -5.0)
+	var target := bus.global_position + bus.global_transform.basis * local_camera
 	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
-	camera.look_at(bus.global_position + bus.global_transform.basis * Vector3(0.0, 2.1, -5.0), Vector3.UP)
+	camera.look_at(bus.global_position + bus.global_transform.basis * look_target, Vector3.UP)
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.RIGHT, bus.longitudinal_speed * delta / 0.66)
 
