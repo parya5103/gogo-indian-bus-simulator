@@ -37,7 +37,7 @@ sun.shadow.camera.far = 250;
 sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ color: 0x718d70 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(500000, 500000), new THREE.MeshStandardMaterial({ color: 0x718d70 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.12;
 ground.receiveShadow = true;
@@ -761,7 +761,7 @@ if (mapReady) {
   hud.notice.textContent = `OpenStreetMap loaded · ${settlements.length} named settlements · ${fuelStations.length} mapped fuel stations`;
   setTimeout(() => { hud.notice.textContent = ''; }, 6000);
 } else {
-  hud.notice.textContent = 'Prototype ready. Run npm run map:indore to download real Indore roads.';
+  hud.notice.textContent = 'Prototype ready. Run npm run map:mp-west to download the Indore–Ujjain–Khargone–Barwani open world.';
 }
 
 // ---------------------------------------------------------------- game loop
