@@ -65,7 +65,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p game/build
-          godot --headless --path game --export-debug "Android" game/build/GogoIndianBusSimulator-debug.apk
+          godot --headless --verbose --path game --export-debug "Android" game/build/GogoIndianBusSimulator-debug.apk
           test -s game/build/GogoIndianBusSimulator-debug.apk
 
       - name: Upload debug APK
