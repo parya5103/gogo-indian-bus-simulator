@@ -58,3 +58,13 @@ test('road lane target keeps a bus on the left side of the mapped road', async (
   assert.ok(Math.abs(target.x - 50) < 1);
   assert.equal(target.offRoad, false);
 });
+
+test('spatial nearest-edge index finds the correct road in a large region', () => {
+  const graph = buildRoadGraph([
+    { points: [[-10000, 0], [10000, 0]], highway: 'primary', width: 14, speedLimit: 60, oneway: false },
+    { points: [[10000, 10000], [11000, 10000]], highway: 'secondary', width: 11, speedLimit: 50, oneway: false },
+  ]);
+  const found = nearestEdge(graph, 10500, 10002);
+  assert.equal(found.edge.highway, 'secondary');
+  assert.ok(found.distance < 3);
+});
