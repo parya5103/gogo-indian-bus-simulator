@@ -9,6 +9,7 @@ import { placeProps } from './world/props.js';
 import { createSignals, signalState } from './traffic/signals.js';
 import { createTraffic, stepTraffic } from './traffic/ai-vehicles.js';
 import { getWorldPOIs } from './world/world-pois.js';
+import { mergeFeatureCollections, selectRegionsToLoad, worldToGeoCoordinate } from './world/regional-map-loader.js';
 import { getSettlementMissions, nearestSettlement } from './world/missions.js';
 import { boardPassengers, completePassengerTrip } from './game/passengers.js';
 import './style.css';
@@ -42,6 +43,8 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.12;
 ground.receiveShadow = true;
 scene.add(ground);
+const mapRoot = new THREE.Group();
+scene.add(mapRoot);
 
 // ---------------------------------------------------------------- bus model
 const bus = new THREE.Group();
@@ -186,12 +189,12 @@ function addRoads(geojson) {
   const patchPositions = buildIntersectionPatches(graph);
   const roadMesh = new THREE.Mesh(triangleGeometry(roadPositions.concat(patchPositions)), asphalt);
   roadMesh.receiveShadow = true;
-  scene.add(roadMesh);
+  mapRoot.add(roadMesh);
 
   const dashGeometry = triangleGeometry(buildCenterDashes(segments));
   if (dashGeometry) {
     const dashMesh = new THREE.Mesh(dashGeometry, new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.9, side: THREE.DoubleSide }));
-    scene.add(dashMesh);
+    mapRoot.add(dashMesh);
   }
 
   const props = placeProps(segments, { seed: 42 });
@@ -205,7 +208,7 @@ function addRoads(geojson) {
   addTrafficMeshes(traffic.vehicles);
 
   const found = nearestEdge(graph, 0, 0);
-  if (found) {
+  if (!mapReady && found) {
     const mid = pointAt(found.edge, found.edge.length / 2);
     spawn = { x: mid.x, z: mid.z, heading: mid.heading };
   }
@@ -246,10 +249,10 @@ function addWorldMarkers(pois) {
     if (poi.category === 'settlement') {
       const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.8, 8), new THREE.MeshLambertMaterial({ color: 0xf2c94c }));
       marker.position.set(poi.x, 1.4, poi.z);
-      scene.add(marker);
+      mapRoot.add(marker);
       const label = makePoiLabel(poi.name, '#173b2b');
       label.position.set(poi.x, 7, poi.z);
-      scene.add(label);
+      mapRoot.add(label);
       poiLabels.push({ sprite: label, poi, range: 4200 });
     } else if (poi.category === 'fuel') {
       const station = new THREE.Group();
@@ -276,35 +279,35 @@ function addWorldMarkers(pois) {
         station.add(hose);
       }
       station.position.set(poi.x, 0, poi.z);
-      scene.add(station);
+      mapRoot.add(station);
       const label = makePoiLabel(poi.brand ? `${poi.name} · ${poi.brand}` : poi.name, '#174c8a');
       label.position.set(poi.x, 7.1, poi.z);
-      scene.add(label);
+      mapRoot.add(label);
       poiLabels.push({ sprite: label, poi, range: 1200 });
     } else if (poi.category === 'bus_stop') {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 6), busStopMaterial);
       post.position.set(poi.x, 1.2, poi.z);
-      scene.add(post);
+      mapRoot.add(post);
       const board = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 0.12), busStopMaterial);
       board.position.set(poi.x, 2.15, poi.z);
-      scene.add(board);
+      mapRoot.add(board);
       const label = makePoiLabel(poi.name, '#174c8a');
       label.position.set(poi.x, 4.2, poi.z);
-      scene.add(label);
+      mapRoot.add(label);
       poiLabels.push({ sprite: label, poi, range: 350 });
     } else if (poi.category === 'road' && roadLabels < 140) {
       roadLabels++;
       const label = makePoiLabel(poi.name, '#3d4145');
       label.position.set(poi.x, 4.5, poi.z);
-      scene.add(label);
+      mapRoot.add(label);
       poiLabels.push({ sprite: label, poi, range: 260 });
     } else if (poi.category === 'food') {
       const marker = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), signMaterial);
       marker.position.set(poi.x, 0.8, poi.z);
-      scene.add(marker);
+      mapRoot.add(marker);
       const label = makePoiLabel(poi.name, '#8b3d12');
       label.position.set(poi.x, 4, poi.z);
-      scene.add(label);
+      mapRoot.add(label);
       poiLabels.push({ sprite: label, poi, range: 500 });
     }
   }
@@ -411,7 +414,7 @@ function addProps(props) {
     dummy.updateMatrix();
     foliage.setMatrixAt(i, dummy.matrix);
   });
-  scene.add(trunk, foliage);
+  mapRoot.add(trunk, foliage);
 
   // Streetlights: pole + lamp head.
   const pole = instancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 7, 6), new THREE.MeshLambertMaterial({ color: 0x8a9096 }), props.streetlights.length);
@@ -426,7 +429,7 @@ function addProps(props) {
     dummy.updateMatrix();
     head.setMatrixAt(i, dummy.matrix);
   });
-  scene.add(pole, head);
+  mapRoot.add(pole, head);
 
   // Buildings: one instanced box mesh with per-instance pastel colors.
   const buildings = instancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), props.buildings.length);
@@ -440,7 +443,7 @@ function addProps(props) {
     buildings.setColorAt(i, palette[building.colorIndex % palette.length]);
   });
   if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
-  scene.add(buildings);
+  mapRoot.add(buildings);
 
   // Roadside shops: small box + coloured awning.
   const shopBox = instancedMesh(new THREE.BoxGeometry(4, 3, 3), new THREE.MeshLambertMaterial({ color: 0xd8cdb8 }), props.shops.length);
@@ -459,7 +462,7 @@ function addProps(props) {
     awning.setColorAt(i, awningColors[shop.colorIndex % awningColors.length]);
   });
   if (awning.instanceColor) awning.instanceColor.needsUpdate = true;
-  scene.add(shopBox, awning);
+  mapRoot.add(shopBox, awning);
 
   // Median divider blocks on divided roads.
   const dividers = instancedMesh(new THREE.BoxGeometry(0.5, 0.3, 3.4), new THREE.MeshLambertMaterial({ color: 0xc9c4b4 }), props.dividers.length);
@@ -469,7 +472,7 @@ function addProps(props) {
     dummy.updateMatrix();
     dividers.setMatrixAt(i, dummy.matrix);
   });
-  scene.add(dividers);
+  mapRoot.add(dividers);
 
   // Bus stop shelters (few, regular meshes).
   const shelterMaterial = new THREE.MeshLambertMaterial({ color: 0x2266aa });
@@ -485,7 +488,7 @@ function addProps(props) {
     group.add(shelter, roof, bench);
     group.position.set(stop.x, 0, stop.z);
     group.rotation.y = stop.rotation;
-    scene.add(group);
+    mapRoot.add(group);
   }
 
   // Speed limit signs with painted numbers (canvas textures, cached per limit).
@@ -524,7 +527,7 @@ function addProps(props) {
     group.add(pole, plateClone);
     group.position.set(sign.x, 0, sign.z);
     group.rotation.y = sign.rotation;
-    scene.add(group);
+    mapRoot.add(group);
   }
 }
 
@@ -546,7 +549,7 @@ function addTrafficMeshes(vehicles) {
       mesh.setColorAt(i, new THREE.Color(colors[type][i % colors[type].length]));
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    scene.add(mesh);
+    mapRoot.add(mesh);
     trafficMeshes[type] = { mesh, list };
   }
 }
@@ -563,12 +566,12 @@ function addSignalMeshes(list) {
   for (const signal of list) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), poleMaterial);
     pole.position.set(signal.x, 2.5, signal.z);
-    scene.add(pole);
+    mapRoot.add(pole);
     const lamps = {};
     ['red', 'amber', 'green'].forEach((color, i) => {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampMaterials.off);
       lamp.position.set(signal.x, 4.6 - i * 0.55, signal.z);
-      scene.add(lamp);
+      mapRoot.add(lamp);
       lamps[color] = lamp;
     });
     signalLamps.push({ signal, lamps });
@@ -739,29 +742,105 @@ if (wheelEl) {
   wheelEl.addEventListener('lostpointercapture', release);
 }
 
-// ----------------------------------------------------------------- loading
+// ----------------------------------------------------------------- regional map streaming
+const loadedRegionData = new Map();
+let regionManifest = null;
+let regionCheckBusy = false;
+let lastRegionCheck = 0;
+
+function clearMapRoot() {
+  for (const child of [...mapRoot.children]) {
+    child.traverse((object) => {
+      if (!object.isMesh && !object.isLine && !object.isSprite) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material || Object.values(lampMaterials).includes(material)) continue;
+        material.map?.dispose();
+        material.dispose();
+      }
+    });
+    mapRoot.remove(child);
+  }
+  poiLabels = [];
+  signalLamps.length = 0;
+}
+
+function rebuildLoadedWorld() {
+  const worldData = mergeFeatureCollections([...loadedRegionData.values()]);
+  clearMapRoot();
+  const wasReady = mapReady;
+  mapReady = false;
+  const rebuilt = addRoads(worldData);
+  if (!rebuilt) return false;
+  mapReady = true;
+  worldPOIs = getWorldPOIs(worldData);
+  settlements = worldPOIs.filter((poi) => poi.category === 'settlement');
+  fuelStations = worldPOIs.filter((poi) => poi.category === 'fuel');
+  addWorldMarkers(worldPOIs);
+  if (activeMission) hud.missionStatus.textContent = 'Map expanded. Select your mission again.';
+  activeMission = null;
+  if (missionLine) { scene.remove(missionLine); missionLine.geometry.dispose(); missionLine.material.dispose(); missionLine = null; }
+  refreshMissionOptions();
+  if (!wasReady) resetBus();
+  return true;
+}
+
+async function loadRegionalMap(region) {
+  if (loadedRegionData.has(region.region)) return false;
+  const response = await fetch(region.file);
+  if (!response.ok) throw new Error(`Map region ${region.region} returned HTTP ${response.status}`);
+  const data = await response.json();
+  loadedRegionData.set(region.region, data);
+  if (!rebuildLoadedWorld()) {
+    loadedRegionData.delete(region.region);
+    throw new Error(`Map region ${region.region} contains no playable roads`);
+  }
+  hud.notice.textContent = `Map expanded · ${region.region.replaceAll('-', ' ')} · ${loadedRegionData.size}/5 regions loaded`;
+  return true;
+}
+
+async function checkRegionalStreaming(now) {
+  if (!mapReady || !regionManifest || regionCheckBusy || now - lastRegionCheck < 4500) return;
+  lastRegionCheck = now;
+  const coordinate = worldToGeoCoordinate(bus.position.x, bus.position.z);
+  const candidates = selectRegionsToLoad(regionManifest.regions, coordinate.lat, coordinate.lon, [...loadedRegionData.keys()]);
+  if (!candidates.length) return;
+  regionCheckBusy = true;
+  try {
+    await loadRegionalMap(candidates[0]);
+  } catch (error) {
+    console.warn('Nearby map region could not be streamed yet.', error);
+    hud.notice.textContent = 'Nearby map is temporarily unavailable. Continuing with loaded roads.';
+  } finally {
+    regionCheckBusy = false;
+  }
+}
+
 try {
-  let response = await fetch('/data/indore-playable.geojson');
-  if (!response.ok) response = await fetch('/data/indore-world.geojson');
-  if (!response.ok) response = await fetch('/data/indore-roads.geojson');
-  if (response.ok) {
-    const worldData = await response.json();
-    mapReady = addRoads(worldData);
-    worldPOIs = getWorldPOIs(worldData);
-    settlements = worldPOIs.filter((poi) => poi.category === 'settlement');
-    fuelStations = worldPOIs.filter((poi) => poi.category === 'fuel');
-    addWorldMarkers(worldPOIs);
-    refreshMissionOptions();
+  const manifestResponse = await fetch('/data/world-manifest.json');
+  if (manifestResponse.ok) regionManifest = await manifestResponse.json();
+  const indoreRegion = regionManifest?.regions?.find((region) => region.region === 'indore');
+  if (indoreRegion) await loadRegionalMap(indoreRegion);
+  else {
+    let response = await fetch('/data/indore-playable.geojson');
+    if (!response.ok) response = await fetch('/data/indore-world.geojson');
+    if (!response.ok) response = await fetch('/data/indore-roads.geojson');
+    if (response.ok) {
+      const worldData = await response.json();
+      loadedRegionData.set('indore', worldData);
+      rebuildLoadedWorld();
+    }
   }
 } catch (error) {
   console.warn('Indore OSM data is not installed yet.', error);
 }
-resetBus();
+if (!mapReady) resetBus();
 if (mapReady) {
-  hud.notice.textContent = `OpenStreetMap loaded · ${settlements.length} named settlements · ${fuelStations.length} mapped fuel stations`;
-  setTimeout(() => { hud.notice.textContent = ''; }, 6000);
+  hud.notice.textContent = `OpenStreetMap loaded · ${settlements.length} named settlements · ${fuelStations.length} mapped fuel stations · regional streaming enabled`;
+  setTimeout(() => { if (!regionCheckBusy) hud.notice.textContent = ''; }, 6000);
 } else {
-  hud.notice.textContent = 'Prototype ready. Run npm run map:mp-west to download the Indore–Ujjain–Khargone–Barwani open world.';
+  hud.notice.textContent = 'Prototype ready. Regional OSM map data is not available yet.';
 }
 
 // ---------------------------------------------------------------- game loop
@@ -772,6 +851,7 @@ let limitTimer = 0;
 
 function animate(now) {
   requestAnimationFrame(animate);
+  checkRegionalStreaming(now);
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
   simTime += dt;
