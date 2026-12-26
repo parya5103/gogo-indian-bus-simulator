@@ -20,8 +20,8 @@ function tileId(latIndex, lonIndex) {
 
 function getIndexRange(min, max, size) {
   return {
-    start: Math.floor(min / size),
-    end: Math.ceil(max / size) - 1,
+    start: Math.floor(min / size + 1e-9),
+    end: Math.ceil(max / size - 1e-9) - 1,
   };
 }
 
