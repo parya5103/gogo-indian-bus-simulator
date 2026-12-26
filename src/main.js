@@ -755,7 +755,7 @@ function clearMapRoot() {
       object.geometry?.dispose();
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
-        if (!material) continue;
+        if (!material || Object.values(lampMaterials).includes(material)) continue;
         material.map?.dispose();
         material.dispose();
       }
@@ -763,6 +763,7 @@ function clearMapRoot() {
     mapRoot.remove(child);
   }
   poiLabels = [];
+  signalLamps.length = 0;
 }
 
 function rebuildLoadedWorld() {
@@ -777,11 +778,9 @@ function rebuildLoadedWorld() {
   settlements = worldPOIs.filter((poi) => poi.category === 'settlement');
   fuelStations = worldPOIs.filter((poi) => poi.category === 'fuel');
   addWorldMarkers(worldPOIs);
-  if (activeMission) {
-    activeMission = null;
-    if (missionLine) { scene.remove(missionLine); missionLine.geometry.dispose(); missionLine.material.dispose(); missionLine = null; }
-    hud.missionStatus.textContent = 'Map expanded. Select your mission again.';
-  }
+  if (activeMission) hud.missionStatus.textContent = 'Map expanded. Select your mission again.';
+  activeMission = null;
+  if (missionLine) { scene.remove(missionLine); missionLine.geometry.dispose(); missionLine.material.dispose(); missionLine = null; }
   refreshMissionOptions();
   if (!wasReady) resetBus();
   return true;
