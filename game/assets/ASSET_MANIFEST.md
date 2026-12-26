@@ -16,12 +16,10 @@ License: CC0 1.0 Universal; complete license text: [LICENSE-Vuena-CC0.txt](licen
 
 ## Build-fetched CC0 models
 
-`tools/fetch_game_assets.sh` downloads pinned public GLBs during Android CI, validates the glTF magic header and then Godot imports them before APK export. The APK contains the models; the game has no runtime network dependency.
+`tools/fetch_game_assets.sh` downloads public CC0 GLBs during Android CI, validates the glTF magic header and then the headless asset regression test requires every selected GLB to import as a renderable scene before APK export. Unsupported compressed assets are excluded rather than silently ignored. The APK contains the models; the game has no runtime network dependency.
 
 | Local file | Source | License / facts | Role |
 |---|---|---|---|
-| `vehicles/city_bus_lod1.glb` | [Tevy Low-Floor City Bus v1 LOD1](https://tevy.dev/models/city-bus/v1/lod1.glb) | CC0 1.0, 11,435 tris | Traffic / depot bus |
-| `vehicles/city_bus_lod2.glb` | [Tevy Low-Floor City Bus v1 LOD2](https://tevy.dev/models/city-bus/v1/lod2.glb) | CC0 1.0, 4,036 tris | Distant traffic LOD |
 | `vehicles/indian_tourist_bus.glb` | [Mint Indian Tourist Bus](https://mint.gg/free-3d-models/indian-tourist-bus) | CC0 1.0, 19,432 tris | Indian coach |
 | `vehicles/indian_state_transport_bus.glb` | [Mint Indian State Transport Bus](https://mint.gg/free-3d-models/indian-state-transport-bus) | CC0 1.0, 19,140 tris | State bus / traffic |
 | `vehicles/indian_auto_rickshaw.glb` | [Mint Indian Auto Rickshaw](https://mint.gg/free-3d-models/indian-auto-rickshaw) | CC0 1.0, 19,616 tris | Three-wheeler traffic |
