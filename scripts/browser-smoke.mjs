@@ -47,7 +47,10 @@ try {
     { width: 1280, height: 800 },
   ]) {
     await page.setViewportSize(viewport);
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#game canvas');
+      return canvas && Math.abs(canvas.getBoundingClientRect().width - window.innerWidth) <= 1;
+    }, { timeout: 3000 });
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
