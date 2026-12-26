@@ -42,11 +42,12 @@ jobs:
             echo "::error::Compact regional data exceeds 90 MB."
             exit 1
           fi
-      - name: Commit generated world map
+      - name: Remove legacy monolithic map and commit regional assets
         run: |
+          rm -f public/data/world.geojson
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/world-manifest.json public/data/*-world.geojson public/data/*-playable.geojson public/data/*-manifest.json
+          git add -A public/data
           if git diff --cached --quiet; then
             echo "OSM world map is already up to date."
             exit 0
