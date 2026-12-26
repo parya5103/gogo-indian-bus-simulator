@@ -48,3 +48,13 @@ test('oneway flag is preserved on edges', () => {
   const graph = buildRoadGraph([{ points: [[0, 0], [10, 0]], highway: 'primary', width: 14, speedLimit: 60, oneway: true }]);
   assert.equal(graph.edges[0].oneway, true);
 });
+
+test('road lane target keeps a bus on the left side of the mapped road', async () => {
+  const { roadLanePosition } = await import('../src/world/road-graph.js');
+  const graph = buildRoadGraph([{ points: [[0, 0], [100, 0]], highway: 'primary', width: 10, speedLimit: 60, oneway: false }]);
+  const target = roadLanePosition(graph, 50, 0, Math.PI / 2, 2.7);
+  assert.ok(target);
+  assert.ok(target.z < 0, 'left-hand traffic lane is on the left of eastbound travel');
+  assert.ok(Math.abs(target.x - 50) < 1);
+  assert.equal(target.offRoad, false);
+});
