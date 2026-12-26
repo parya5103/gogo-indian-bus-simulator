@@ -107,7 +107,7 @@ export function getSettlementMissions(graph, settlements, origin, { maxDistance 
   const tree = shortestTree(graph, start.id);
   const missions = [];
   for (const destination of settlements) {
-    if (!destination?.name || destination.id === origin.id || destination.category !== 'settlement') continue;
+    if (!destination?.name || destination.id === origin.id || destination.category !== 'settlement' || destination.placeType === 'suburb') continue;
     const target = findNearestNode(graph, destination.x, destination.z);
     if (!target || target.id === start.id) continue;
     const route = routeFromTree(tree, start.id, target.id);
@@ -129,7 +129,7 @@ export function nearestSettlement(settlements, x, z) {
   let best = null;
   let bestDistance = Infinity;
   for (const place of settlements || []) {
-    if (place.category !== 'settlement') continue;
+    if (place.category !== 'settlement' || place.placeType === 'suburb') continue;
     const d = distance(place, { x, z });
     if (d < bestDistance) { best = place; bestDistance = d; }
   }

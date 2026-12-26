@@ -1,11 +1,14 @@
 # Gogo Indian Bus Simulator
 
-An open-world Indian bus driving game for browsers, with an Android wrapper planned. Built as an Indore driving prototype using real OpenStreetMap road geometry.
+An open-world Indian bus driving game for browsers, with an Android wrapper planned. The map is built from downloadable, mergeable OpenStreetMap region chunks rather than a paid map SDK.
 
 ## Current prototype
 
-- Three.js 3D scene with a starter bus model (headlights, brake lights, indicators)
-- Real Indore road graph from OpenStreetMap: roads split at intersections, junction patches, dashed center lines on divided roads
+- Three.js 3D scene with an animated 12 m CC0 city bus model (wheels/doors) and project-controlled headlights, brake lights and indicators
+- Real mapped roads and named places from OpenStreetMap: cities, towns, villages, hamlets, road geometry, fuel stations, bus stops and food stops
+- Real fuel-station markers use mapped OSM amenity=fuel features; refuelling is enabled only at a mapped station
+- Settlement names appear over the mapped world; location HUD updates as the bus travels
+- Route missions are generated from connected OSM road graph paths between named settlements (one-way restrictions are respected)
 - Road widths and speed limits per OSM highway class (motorway down to service roads)
 - Bus physics: forward/reverse gears (R/N/D selector), speed-limit compliance, engine braking, fuel consumption, collision damage
 - AI traffic: cars, auto-rickshaws and buses that follow the road graph, keep to the left lane, queue behind each other, stop at traffic signals and turn at junctions
@@ -24,7 +27,27 @@ npm run map:indore
 npm run dev
 ```
 
-Open the local Vite URL printed in the terminal. The OSM download script fetches public road geometry for the Indore bounding box from the Overpass API (with a mirror fallback). If both endpoints are busy, retry later or use a regional extract from Geofabrik.
+Open the local Vite URL printed in the terminal. The OSM downloader fetches real road geometry plus named settlements, fuel stations, bus stops and food stops from Overpass API (with mirror fallback). The default Indore chunk covers nearby mapped settlements. Map features are not fabricated: if an object has no OSM name, the game does not invent one.
+
+### Extend the open world with free map chunks
+
+The downloader accepts a bounding box (south, west, north, east) and writes `public/data/<name>-world.geojson`. Keep chunks at or below 1.2 degrees per side and overlap neighboring chunks so roads connect at their boundaries.
+
+```bash
+# Indore region (default)
+npm run map:region -- --name=indore --south=22.40 --west=75.40 --north=23.35 --east=76.25
+
+# Middle corridor toward Bhopal
+npm run map:region -- --name=route-bhopal --south=22.45 --west=76.00 --north=23.55 --east=77.10
+
+# Bhopal region
+npm run map:region -- --name=bhopal --south=22.70 --west=76.90 --north=23.70 --east=77.80
+
+# Merge all chunks; the game loads public/data/world.geojson automatically
+npm run map:merge -- --regions=indore,route-bhopal,bhopal
+```
+
+Overpass is a shared community service, not an unlimited production CDN. Fetch chunks deliberately and cache the generated files. For larger areas, use regional Geofabrik extracts and a conversion pipeline rather than repeatedly querying the public API.
 
 The game also runs without downloaded data: you get a flat scene with the bus, controls and HUD, but no roads or traffic.
 
@@ -34,6 +57,11 @@ The game also runs without downloaded data: you get a flat scene with the bus, c
 npm test
 npm run build
 ```
+
+## Open data and third-party assets
+
+- Player bus visual: City Bus Single Decker from 3DAssets.dev, CC0 1.0. The model is loaded from its publisher CDN; procedural fallback remains if the CDN is unavailable. See [ASSET_CREDITS.md](ASSET_CREDITS.md).
+- Road and POI data: OpenStreetMap contributors, ODbL 1.0. Attribution is visible in the game.
 
 ## Open data and attribution
 
@@ -60,8 +88,9 @@ The project does not scrape Google Maps and uses no copyrighted game assets. All
 ## Roadmap
 
 1. Improved bus model and wheel visuals
-2. Bus stops, passengers, routes, ticketing
-3. Indore–Bhopal, Indore–Nashik, Indore–Mumbai and Indore–Pune routes
+1. Passenger pickup, ticketing, trip economy and depot operations
+2. Expandable regional map packs for Indore–Ujjain, Indore–Dewas, Indore–Bhopal, Indore–Nashik, Indore–Mumbai and Indore–Pune
+3. Realistic bus GLB models and licensed audio/roadside assets
 4. Android touch UX, performance profiling and Capacitor packaging
 
 ## Status
