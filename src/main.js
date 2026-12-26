@@ -12,23 +12,29 @@ import { getWorldPOIs } from './world/world-pois.js';
 import { mergeFeatureCollections, selectRegionsToLoad, worldToGeoCoordinate } from './world/regional-map-loader.js';
 import { getSettlementMissions, nearestSettlement } from './world/missions.js';
 import { boardPassengers, completePassengerTrip } from './game/passengers.js';
+import { getQualityProfile } from './rendering/quality-profile.js';
 import './style.css';
 
+const quality = getQualityProfile({
+  deviceMemory: navigator.deviceMemory,
+  hardwareConcurrency: navigator.hardwareConcurrency,
+  viewportWidth: innerWidth,
+});
 const mount = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb5a6);
 scene.fog = new THREE.Fog(0x9bb5a6, 90, 420);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1200);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, quality.pixelRatio));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = quality.shadows;
 mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x52634b, 2));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-40, 90, 30);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = quality.shadows;
+sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
 sun.shadow.camera.left = -60;
 sun.shadow.camera.right = 60;
 sun.shadow.camera.top = 60;
@@ -204,7 +210,7 @@ function addRoads(geojson) {
   signals = createSignals(graph, { minDegree: 4, max: 40 });
   addSignalMeshes(signals.signals);
 
-  traffic = createTraffic(graph, { counts: { car: 16, bus: 4, auto: 8 }, seed: 7 });
+  traffic = createTraffic(graph, { counts: quality.traffic, seed: 7 });
   addTrafficMeshes(traffic.vehicles);
 
   const found = nearestEdge(graph, 0, 0);
