@@ -58,7 +58,7 @@ func physics_step(delta: float) -> void:
 	if _reverse_selected:
 		drive_force = -engine_load * 1.55
 	else:
-		drive_force = engine_load * 3.1 / maxf(0.75, ratio / GEAR_RATIOS[0])
+		drive_force = engine_load * 3.1 * ratio / GEAR_RATIOS[0]
 
 	if throttle_input <= 0.01:
 		drive_force -= signf(longitudinal_speed) * ENGINE_BRAKE
