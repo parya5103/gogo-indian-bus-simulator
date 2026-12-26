@@ -70,3 +70,13 @@ Before behavior or data-pipeline changes are merged:
 
 ## License
 The repository's own code license should be checked before external redistribution. Third-party data/assets retain their individual licenses and attribution requirements.
+
+
+## Android-native game (current product direction)
+
+The release target is a **native Android game**, built with Godot 4.5.1. The new project is in [`game/`](game/README.md); open that folder in Godot. Browser/WebView is not the intended release platform.
+
+- Android-first project roadmap: [ANDROID_GAME_ROADMAP.md](ANDROID_GAME_ROADMAP.md)
+- Android APK export: GitHub Actions workflow `.github/workflows/android-native.yml`
+- Phase 1 is the native bootable driving foundation. The first exported APK is a technical prototype, not a finished simulator.
+- The earlier Three.js/Vite implementation remains as reference material while map data, gameplay rules and licenses are selectively migrated.
