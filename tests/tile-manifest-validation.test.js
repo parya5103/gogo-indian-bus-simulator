@@ -44,12 +44,11 @@ test('rejects missing neighbor references and malformed hashes', () => {
   assert.ok(errors.some((error) => error.includes('SHA-256')));
 });
 
-test('rejects inconsistent feature totals and invalid geographic bounds', () => {
+test('rejects negative feature counts and invalid geographic bounds', () => {
   const input = manifest({
-    featureCount: 99,
-    tiles: [{ ...tile, bounds: { south: 30, west: 75, north: 20, east: 76 } }],
+    tiles: [{ ...tile, featureCount: -1, bounds: { south: 30, west: 75, north: 20, east: 76 } }],
   });
   const errors = validateTileManifest(input);
-  assert.ok(errors.some((error) => error.includes('featureCount total')));
+  assert.ok(errors.some((error) => error.includes('featureCount must be a non-negative integer')));
   assert.ok(errors.some((error) => error.includes('invalid geographic bounds')));
 });
