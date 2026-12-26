@@ -276,6 +276,14 @@ func _build_world_assets() -> void:
 	_spawn_glb("res://assets/props/traffic_cone.glb", Vector3(12.2, 0.0, -22.0), Vector3.ONE)
 	_spawn_glb("res://assets/props/traffic_barrier_2m.glb", Vector3(10.2, 0.0, -19.5), Vector3.ONE)
 	_spawn_glb("res://assets/props/tyre_prop.glb", Vector3(13.0, 0.0, -24.0), Vector3.ONE)
+	# Indian transit and village environment models are fetched by the Android CI
+	# asset step and packed into the APK; there is no runtime network dependency.
+	_spawn_glb("res://assets/environment/indian_bus_stand.glb", Vector3(8.5, 0.0, -42.0), Vector3(3.0, 3.0, 3.0))
+	_spawn_glb("res://assets/environment/highway_truck_stop.glb", Vector3(15.0, 0.0, -58.0), Vector3(5.0, 5.0, 5.0))
+	_spawn_glb("res://assets/environment/indian_village_house.glb", Vector3(-15.0, 0.0, -48.0), Vector3(4.0, 4.0, 4.0))
+	_spawn_glb("res://assets/environment/indian_village_scene.glb", Vector3(-23.0, 0.0, -74.0), Vector3(4.0, 4.0, 4.0))
+	_spawn_glb("res://assets/vehicles/city_bus_lod1.glb", Vector3(-8.0, 0.0, -42.0), Vector3.ONE)
+	_spawn_glb("res://assets/vehicles/indian_tourist_bus.glb", Vector3(0.0, 0.0, -62.0), Vector3(4.0, 4.0, 4.0))
 
 func _spawn_glb(path: String, world_position: Vector3, model_scale: Vector3) -> void:
 	if not ResourceLoader.exists(path):
