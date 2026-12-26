@@ -12,7 +12,7 @@ The tourist coach is the selected Indian-style hero-vehicle candidate. It must p
 
 | Use | Asset | Local file | License / source |
 |---|---|---|---|
-| City traffic | Low-Floor City Bus LOD1 / LOD2 | `vehicles/city_bus_lod1.glb`, `vehicles/city_bus_lod2.glb` | CC0 1.0; [Tevy City Bus](https://tevy.dev/models/city-bus) |
+| City traffic | No city-bus LOD asset currently bundled | — | Add only after Android-compatible import and license verification |
 | State transport traffic | Indian State Transport Bus | `vehicles/indian_state_transport_bus.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-state-transport-bus) |
 | Three-wheeler traffic | Indian Auto Rickshaw | `vehicles/indian_auto_rickshaw.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-auto-rickshaw) |
 | Highway traffic | Indian Decorated Truck | `vehicles/indian_decorated_truck.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-decorated-truck) |
