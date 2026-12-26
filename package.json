@@ -14,6 +14,7 @@
     "map:mp-west": "node scripts/fetch-mp-west.mjs",
     "map:compact": "node scripts/compact-world-data.mjs",
     "validate:world": "node scripts/validate-world-data.mjs",
+    "validate:tiles": "node scripts/validate-world-tiles.mjs",
     "map:tiles": "node scripts/build-world-tiles.mjs"
   },
   "dependencies": {

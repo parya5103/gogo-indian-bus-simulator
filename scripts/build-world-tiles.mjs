@@ -2,6 +2,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { buildTileGrid, indexFeaturesIntoTiles } from '../src/world/world-tiling.js';
+import { validateTileManifest } from '../src/world/tile-manifest-validation.js';
 
 const manifestPath = resolve('public/data/world-manifest.json');
 const sourceManifest = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -55,6 +56,11 @@ for (const tile of indexed) {
   console.log(`${tile.id}: ${tile.features.length} features, ${bytes} bytes`);
 }
 
+const populatedTileIds = new Set(tileEntries.map((tile) => tile.id));
+for (const tileEntry of tileEntries) {
+  tileEntry.neighbors = tileEntry.neighbors.filter((neighborId) => populatedTileIds.has(neighborId));
+}
+
 const outputManifest = {
   schemaVersion: 1,
   generatedAt: new Date().toISOString(),
@@ -67,5 +73,9 @@ const outputManifest = {
   featureCount: allFeatures.length,
   tiles: tileEntries,
 };
+const validationErrors = validateTileManifest(outputManifest);
+if (validationErrors.length) {
+  throw new Error(`Generated tile manifest is invalid:\n${validationErrors.join('\\n')}`);
+}
 await writeFile(resolve('public/data/world-tiles-manifest.json'), JSON.stringify(outputManifest, null, 2));
 console.log(`Built ${tileEntries.length} world tiles from ${allFeatures.length} unique features.`);
