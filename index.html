@@ -11,15 +11,42 @@
     <div id="app">
       <div id="game"></div>
       <header class="hud-top"><div class="brand">GOGO <span>BUS SIMULATOR</span></div><div id="location">INDORE · INDIA</div></header>
-      <section class="speed-panel"><strong id="speed">0</strong><span>KM/H</span><small id="gear">GEAR N</small></section>
-      <div class="help">W / ↑ ACCELERATE&nbsp;&nbsp; S / ↓ BRAKE&nbsp;&nbsp; A D / ← → STEER&nbsp;&nbsp; C CAMERA&nbsp;&nbsp; H HORN</div>
+      <section class="dash">
+        <div class="speed-panel"><strong id="speed">0</strong><span>KM/H</span><small id="gear">GEAR N</small></div>
+        <div class="limit-sign"><span>SPEED LIMIT</span><strong id="limit-value">50</strong></div>
+        <div class="gauges">
+          <label>FUEL<div class="bar"><div id="fuel-bar" class="fill fuel"></div></div></label>
+          <label>DAMAGE<div class="bar"><div id="damage-bar" class="fill damage"></div></div></label>
+        </div>
+        <div class="indicators">
+          <button id="ind-left" aria-label="Left indicator">◀</button>
+          <button id="ind-right" aria-label="Right indicator">▶</button>
+        </div>
+      </section>
+      <div class="help">W/S or ↑/↓ THROTTLE &amp; BRAKE&nbsp;&nbsp;A/D or ←/→ STEER&nbsp;&nbsp;G GEAR&nbsp;&nbsp;C CAMERA&nbsp;&nbsp;H HORN&nbsp;&nbsp;L LIGHTS&nbsp;&nbsp;Q/E INDICATORS&nbsp;&nbsp;X RESET</div>
       <div class="controls">
-        <div class="steering"><button data-control="steer" data-value="-1" aria-label="Steer left">◀</button><button data-control="steer" data-value="1" aria-label="Steer right">▶</button></div>
-        <div class="pedals"><button class="brake" data-control="brake" data-value="1">BRAKE</button><button class="accelerator" data-control="throttle" data-value="1">ACCELERATE</button></div>
+        <div class="left-cluster">
+          <div id="gearbox" class="gearbox">
+            <button data-gear="R" aria-label="Reverse gear">R</button>
+            <button data-gear="N" aria-label="Neutral gear">N</button>
+            <button data-gear="D" class="active" aria-label="Drive gear">D</button>
+          </div>
+          <div id="wheel" class="wheel"><div id="wheel-disc" class="wheel-disc"></div></div>
+        </div>
+        <div class="pedals">
+          <button class="brake" data-control="brake" data-value="1">BRAKE</button>
+          <button class="accelerator" data-control="throttle" data-value="1">ACCELERATE</button>
+        </div>
       </div>
-      <button id="camera" class="camera">CAMERA · C</button><button id="horn" class="horn">HORN · H</button>
+      <div class="side-buttons">
+        <button id="camera" class="camera">CAM · C</button>
+        <button id="lights" class="lights">LIGHTS · L</button>
+        <button id="horn" class="horn">HORN · H</button>
+        <button id="reset" class="reset">RESET · X</button>
+      </div>
+      <button id="refuel" class="refuel hidden">REFUEL</button>
       <div id="notice" class="notice">Loading Indore road data…</div>
-      <footer class="attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></footer>
+      <footer class="attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · ODbL 1.0</footer>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
