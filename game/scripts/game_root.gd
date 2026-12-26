@@ -23,6 +23,7 @@ func _ready() -> void:
 	_build_bus()
 	_build_bus_details()
 	_build_cockpit()
+	_build_world_assets()
 	_build_camera()
 	_build_hud()
 	_build_touch_controls()
@@ -155,7 +156,7 @@ func _build_bus_details() -> void:
 			rubber.roughness = 0.96
 			tyre.material_override = rubber
 			tyre.rotation.z = PI * 0.5
-			tyre.position = Vector3(side * 1.28, 0.68, axle_z)
+			tyre.position = Vector3(side * 1.28, 1.04, axle_z)
 			bus.add_child(tyre)
 			wheel_nodes.append(tyre)
 			var hub := MeshInstance3D.new()
@@ -266,6 +267,32 @@ func _build_cockpit() -> void:
 	glass_mat.roughness = 0.12
 	windshield.material_override = glass_mat
 	bus.add_child(windshield)
+
+func _build_world_assets() -> void:
+	# Locally bundled CC0 service-station and roadside props. No runtime downloads.
+	_spawn_glb("res://assets/props/fuel_pump_modern.glb", Vector3(9.0, 0.0, -25.0), Vector3.ONE)
+	_spawn_glb("res://assets/props/fuel_pump_modern.glb", Vector3(11.2, 0.0, -25.0), Vector3.ONE)
+	_spawn_glb("res://assets/props/traffic_cone.glb", Vector3(8.2, 0.0, -22.0), Vector3.ONE)
+	_spawn_glb("res://assets/props/traffic_cone.glb", Vector3(12.2, 0.0, -22.0), Vector3.ONE)
+	_spawn_glb("res://assets/props/traffic_barrier_2m.glb", Vector3(10.2, 0.0, -19.5), Vector3.ONE)
+	_spawn_glb("res://assets/props/tyre_prop.glb", Vector3(13.0, 0.0, -24.0), Vector3.ONE)
+
+func _spawn_glb(path: String, world_position: Vector3, model_scale: Vector3) -> void:
+	if not ResourceLoader.exists(path):
+		push_warning("Optional game asset missing: " + path)
+		return
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_warning("Could not load game asset: " + path)
+		return
+	var instance := packed.instantiate()
+	if instance is Node3D:
+		var node := instance as Node3D
+		node.position = world_position
+		node.scale = model_scale
+		add_child(node)
+	else:
+		instance.queue_free()
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -405,7 +432,7 @@ func _process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
 	camera.look_at(bus.global_position + bus.global_transform.basis * look_target, Vector3.UP)
 	for wheel in wheel_nodes:
-		wheel.rotate_object_local(Vector3.RIGHT, bus.longitudinal_speed * delta / 0.66)
+		wheel.rotate_object_local(Vector3.UP, bus.longitudinal_speed * delta / 0.66)
 	if is_instance_valid(steering_wheel_node):
 		steering_wheel_node.rotation.z = -bus.steering_angle * 1.8
 
