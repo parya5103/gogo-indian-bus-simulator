@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#101820" />
+    <meta name="description" content="Gogo Indian Bus Simulator — open-world Indian bus driving prototype." />
+    <title>Gogo Indian Bus Simulator</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+      <header class="hud-top"><div class="brand">GOGO <span>BUS SIMULATOR</span></div><div id="location">INDORE · INDIA</div></header>
+      <section class="speed-panel"><strong id="speed">0</strong><span>KM/H</span><small id="gear">GEAR N</small></section>
+      <div class="help">W / ↑ ACCELERATE&nbsp;&nbsp; S / ↓ BRAKE&nbsp;&nbsp; A D / ← → STEER&nbsp;&nbsp; C CAMERA&nbsp;&nbsp; H HORN</div>
+      <div class="controls">
+        <div class="steering"><button data-control="steer" data-value="-1" aria-label="Steer left">◀</button><button data-control="steer" data-value="1" aria-label="Steer right">▶</button></div>
+        <div class="pedals"><button class="brake" data-control="brake" data-value="1">BRAKE</button><button class="accelerator" data-control="throttle" data-value="1">ACCELERATE</button></div>
+      </div>
+      <button id="camera" class="camera">CAMERA · C</button><button id="horn" class="horn">HORN · H</button>
+      <div id="notice" class="notice">Loading Indore road data…</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
