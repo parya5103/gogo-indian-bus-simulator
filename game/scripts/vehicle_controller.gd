@@ -32,6 +32,7 @@ var longitudinal_speed := 0.0
 var fuel_litres := 260.0
 var engine_load := 0.0
 var _shift_cooldown := 0.0
+var _reverse_selected := false
 
 func set_drive_input(throttle: float, brake: float, steering: float, handbrake: float = 0.0) -> void:
 	throttle_input = clampf(throttle, 0.0, 1.0)
@@ -54,10 +55,10 @@ func physics_step(delta: float) -> void:
 	engine_load = throttle_input * _torque_factor(engine_rpm)
 
 	var drive_force := 0.0
-	if longitudinal_speed >= -0.2:
+	if _reverse_selected:
+		drive_force = -engine_load * 1.55
+	else:
 		drive_force = engine_load * 3.1 / maxf(0.75, ratio / GEAR_RATIOS[0])
-	elif longitudinal_speed < 0.0:
-		drive_force = -throttle_input * 1.8
 
 	if throttle_input <= 0.01:
 		drive_force -= signf(longitudinal_speed) * ENGINE_BRAKE
@@ -69,10 +70,10 @@ func physics_step(delta: float) -> void:
 		longitudinal_speed += drive_force * dt
 
 	longitudinal_speed = clampf(longitudinal_speed, -MAX_REVERSE_SPEED, MAX_FORWARD_SPEED)
-	if longitudinal_speed > 0.3:
-		_auto_shift()
-	elif longitudinal_speed < -0.3:
+	if _reverse_selected:
 		current_gear = "R"
+	elif longitudinal_speed > 0.3:
+		_auto_shift()
 	else:
 		current_gear = "N" if throttle_input < 0.05 else "D%d" % (gear_index + 1)
 
@@ -112,6 +113,6 @@ func _auto_shift() -> void:
 
 func set_reverse(enabled: bool) -> void:
 	if enabled and absf(longitudinal_speed) < 0.8:
-		current_gear = "R"
-	elif not enabled and current_gear == "R":
-		current_gear = "D%d" % (gear_index + 1)
+		_reverse_selected = true
+	elif not enabled:
+		_reverse_selected = false
