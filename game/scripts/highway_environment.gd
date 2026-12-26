@@ -102,6 +102,15 @@ static func _build_highway(root: Node3D) -> void:
 	var edge_line := _material(Color(0.91, 0.89, 0.82), 0.75)
 	var concrete := _material(Color(0.57, 0.58, 0.55), 0.92)
 	_mesh_box(root, "NH_ThreeLane_Asphalt", Vector3(12.0, 0.16, 900.0), Vector3(0.0, -0.02, -420.0), asphalt)
+	var road_body := StaticBody3D.new()
+	road_body.name = "HighwayRoadCollision"
+	var road_collision := CollisionShape3D.new()
+	var road_shape := BoxShape3D.new()
+	road_shape.size = Vector3(12.0, 0.16, 900.0)
+	road_collision.shape = road_shape
+	road_collision.position = Vector3(0.0, -0.02, -420.0)
+	road_body.add_child(road_collision)
+	root.add_child(road_body)
 	_mesh_box(root, "LeftGravelShoulder", Vector3(2.0, 0.12, 900.0), Vector3(-7.0, -0.035, -420.0), shoulder)
 	_mesh_box(root, "RightGravelShoulder", Vector3(2.0, 0.12, 900.0), Vector3(7.0, -0.035, -420.0), shoulder)
 	for x in [-5.65, 5.65]:
