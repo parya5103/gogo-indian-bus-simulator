@@ -1,24 +1,27 @@
 # Vehicle asset plan
 
-The first playable vehicle is being kept procedural until a source model is imported and validated in the Android export. The goal is a recognizable Indian intercity coach, not a generic rectangular placeholder.
+## Player coach — selected model
 
-## CC0 model candidates
-
-| Use | Asset | Format / size | License | Source |
+| Asset | Local file | Publisher page | License | Status |
 |---|---|---|---|---|
-| Main coach candidate | [Indian Tourist Bus](https://mint.gg/free-3d-models/collection/buses) | GLB, collection listing reports ~19.4k triangles | CC0 1.0 per publisher | Mint bus collection |
-| Main coach candidate | [Coach Tour Bus](https://mint.gg/free-3d-models/coach-tour-bus) | GLB, ~19.6k triangles, ~1.6 MB | CC0 1.0 per publisher | Mint |
-| City traffic / alternate bus | [Low-Floor City Bus](https://tevy.dev/models/city-bus) | GLB with LODs; LOD0 ~34.9k triangles, LOD2 ~4k | CC0 1.0 | Tevy |
-| Depot / feeder traffic | [Community Minibus](https://3dassets.dev/assets/bus-station-and-city-transit-community-minibus-55f84757) | GLB, ~836 triangles, animated doors/wheels | CC0 1.0 | 3DAssets.dev |
-| Bus stand environment | [Bus Station and City Transit pack](https://3dassets.dev/packs/bus-station-and-city-transit) | 38 GLB models, ~1.3 MB total | CC0 1.0 | 3DAssets.dev |
+| Indian Tourist Bus | `game/assets/vehicles/indian_tourist_bus.glb` | [Mint — Indian Tourist Bus](https://mint.gg/free-3d-models/indian-tourist-bus) | CC0 1.0, per item publisher page | Bundled; import/bounds inspection runs in Android CI before player integration |
 
-## Import acceptance checks
+The tourist coach is the selected Indian-style hero-vehicle candidate. It must pass the automated mesh-bounds inspection and then be fitted to the physics body with verified forward axis, scale, wheel positions and collision clearance before replacing the procedural fallback. Do not hide the fallback until these checks pass.
 
-- Keep each source's license statement and source URL in the repository.
-- Import GLB files locally into Godot; no runtime CDN dependency.
-- Verify forward axis, scale, wheel pivot positions, collision bounds and material import.
-- Keep mobile LODs; target roughly 10k–25k triangles for the player coach and lower LODs for traffic.
-- Re-skin with original Gogo livery and destination boards; do not imply affiliation with real bus operators.
-- Test Android APK export after importing every model.
+## Traffic and supporting vehicles
 
-These are selected candidates, not yet bundled game assets. They must pass import, license-record and APK checks before being described as included.
+| Use | Asset | Local file | License / source |
+|---|---|---|---|
+| City traffic | Low-Floor City Bus LOD1 / LOD2 | `vehicles/city_bus_lod1.glb`, `vehicles/city_bus_lod2.glb` | CC0 1.0; [Tevy City Bus](https://tevy.dev/models/city-bus) |
+| State transport traffic | Indian State Transport Bus | `vehicles/indian_state_transport_bus.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-state-transport-bus) |
+| Three-wheeler traffic | Indian Auto Rickshaw | `vehicles/indian_auto_rickshaw.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-auto-rickshaw) |
+| Highway traffic | Indian Decorated Truck | `vehicles/indian_decorated_truck.glb` | CC0 1.0; [Mint item page](https://mint.gg/free-3d-models/indian-decorated-truck) |
+
+## Integration acceptance
+
+- Keep source URLs, publisher license evidence and the complete CC0 legal text in the repository.
+- Import GLB files locally; no runtime CDN dependency.
+- Verify forward axis, mesh bounds, scale, wheel pivots, materials and collision clearance before a model becomes a physics vehicle.
+- Use LOD1/LOD2 for repeated or distant traffic; reserve detailed geometry for hero vehicles.
+- Apply original Gogo livery and route boards; do not imply affiliation with real bus operators.
+- A model is not considered integrated merely because it is downloaded or spawned as static scenery.
