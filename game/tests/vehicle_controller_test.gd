@@ -5,6 +5,13 @@ const VehicleController = preload("res://scripts/vehicle_controller.gd")
 func _initialize() -> void:
 	call_deferred("_run_tests")
 
+func _check(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("TEST_FAIL: " + message)
+	quit(1)
+	return false
+
 func _run_tests() -> void:
 	var bus := CharacterBody3D.new()
 	bus.set_script(VehicleController)
@@ -31,9 +38,21 @@ func _run_tests() -> void:
 		var packed := load(asset_path) as PackedScene
 		assert(packed != null, "Required GLB failed to import: " + asset_path)
 		var instance := packed.instantiate()
-		var child_meshes := instance.find_children("*", "MeshInstance3D", true, false)
-		assert(instance is MeshInstance3D or not child_meshes.is_empty(),
-			"Required GLB contains no renderable mesh: " + asset_path)
+		var mesh_nodes: Array[Node] = []
+		if instance is MeshInstance3D:
+			mesh_nodes.append(instance)
+		mesh_nodes.append_array(instance.find_children("*", "MeshInstance3D", true, false))
+		var has_valid_mesh := false
+		for mesh_node in mesh_nodes:
+			var mesh_instance := mesh_node as MeshInstance3D
+			if mesh_instance.mesh == null:
+				continue
+			var bounds := mesh_instance.get_aabb()
+			if bounds.size.length() > 0.01 and bounds.size.is_finite():
+				has_valid_mesh = true
+				break
+		if not _check(has_valid_mesh, "Required GLB has no non-empty renderable mesh: " + asset_path):
+			return
 		instance.free()
 		print("ASSET_IMPORT_PASS ", asset_path)
 
@@ -42,21 +61,29 @@ func _run_tests() -> void:
 	bus.set_drive_input(1.0, 0.0, 0.0)
 	for _i in range(90):
 		bus.physics_step(1.0 / 60.0)
-	assert(bus.longitudinal_speed < -0.5, "Reverse must move the bus backward from rest")
-	assert(bus.current_gear == "R", "Reverse selection must remain visible in the HUD")
+	if not _check(bus.longitudinal_speed < -0.5, "Reverse must move the bus backward from rest"):
+		return
+	if not _check(bus.current_gear == "R", "Reverse selection must remain visible in the HUD"):
+		return
 
 	# Service brake must reduce speed without crossing through zero.
 	bus.set_reverse(false)
 	bus.set_drive_input(0.0, 1.0, 0.0)
 	for _i in range(120):
 		bus.physics_step(1.0 / 60.0)
-	assert(absf(bus.longitudinal_speed) < 0.05, "Service brake must stop the bus")
+	if not _check(absf(bus.longitudinal_speed) < 0.05, "Service brake must stop the bus"):
+		return
 
-	# A handbrake input must be accepted and hold a stopped bus.
+	# Handbrake must decelerate a moving bus, not merely hold one already stopped.
+	bus.longitudinal_speed = 8.0
+	bus.velocity = -bus.global_transform.basis.z * 8.0
 	bus.set_drive_input(0.0, 0.0, 0.0, 1.0)
 	for _i in range(30):
 		bus.physics_step(1.0 / 60.0)
-	assert(absf(bus.longitudinal_speed) < 0.05, "Handbrake must hold the bus at rest")
+	if not _check(bus.longitudinal_speed < 5.6, "Handbrake must decelerate a moving bus"):
+		return
+	if not _check(bus.longitudinal_speed > 0.0, "Handbrake test must retain positive speed before stopping"):
+		return
 
 	# Coasting from forward speed must settle at zero without sign oscillation.
 	bus.longitudinal_speed = 6.0
@@ -64,8 +91,10 @@ func _run_tests() -> void:
 	bus.set_drive_input(0.0, 0.0, 0.0, 0.0)
 	for _i in range(600):
 		bus.physics_step(1.0 / 60.0)
-	assert(bus.longitudinal_speed >= -0.001, "Coasting must not reverse the bus")
-	assert(absf(bus.longitudinal_speed) < 0.05, "Coasting must settle at rest")
+	if not _check(bus.longitudinal_speed >= -0.001, "Coasting must not reverse the bus"):
+		return
+	if not _check(absf(bus.longitudinal_speed) < 0.05, "Coasting must settle at rest"):
+		return
 
 	print("PASS: reverse, service brake, handbrake and coast-stop tests")
 	quit(0)
