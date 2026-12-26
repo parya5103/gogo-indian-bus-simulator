@@ -181,6 +181,25 @@ func _build_bus_details() -> void:
 		_add_bus_box(Vector3(0.42, 0.28, 0.12), Vector3(side * 0.88, 1.28, -4.18), Color(0.94, 0.91, 0.72))
 		_add_bus_box(Vector3(0.14, 0.16, 0.14), Vector3(side * 1.16, 0.92, -4.18), Color(0.82, 0.12, 0.04))
 		_add_bus_box(Vector3(0.12, 0.18, 0.38), Vector3(side * 1.35, 2.42, -1.0), Color(0.025, 0.03, 0.035))
+	# Roof-mounted HVAC pod, luggage bay seams and rear safety lighting.
+	_add_bus_box(Vector3(1.55, 0.28, 2.25), Vector3(0.0, 4.18, 0.75), Color(0.72, 0.74, 0.75))
+	_add_bus_box(Vector3(1.45, 0.08, 1.95), Vector3(0.0, 4.34, 0.75), Color(0.22, 0.24, 0.25))
+	for side in [-1.0, 1.0]:
+		for z in [-1.75, 0.15, 2.05]:
+			_add_bus_box(Vector3(0.025, 0.48, 1.55), Vector3(side * 1.258, 0.88, z), Color(0.55, 0.075, 0.045))
+		_add_bus_box(Vector3(0.08, 0.72, 0.10), Vector3(side * 1.29, 2.65, 1.72), Color(0.12, 0.13, 0.14))
+		_add_bus_box(Vector3(0.10, 0.72, 0.72), Vector3(side * 1.30, 2.65, 1.25), Color(0.16, 0.19, 0.21))
+	for side in [-1.0, 1.0]:
+		_add_bus_box(Vector3(0.42, 0.62, 0.10), Vector3(side * 0.82, 1.30, 4.17), Color(0.78, 0.08, 0.035))
+		_add_bus_box(Vector3(0.42, 0.18, 0.10), Vector3(side * 0.82, 0.82, 4.17), Color(0.92, 0.78, 0.20))
+	var route_text := Label3D.new()
+	route_text.text = "INDORE  •  BHOPAL"
+	route_text.font_size = 32
+	route_text.pixel_size = 0.004
+	route_text.modulate = Color(0.08, 0.07, 0.025)
+	route_text.position = Vector3(0.0, 3.95, -4.225)
+	route_text.rotation.y = PI
+	bus.add_child(route_text)
 	# Indian intercity livery stripe and side window pillars.
 	for side in [-1.0, 1.0]:
 		_add_bus_box(Vector3(0.035, 0.18, 7.45), Vector3(side * 1.255, 1.35, 0.0), Color(0.96, 0.72, 0.12))
