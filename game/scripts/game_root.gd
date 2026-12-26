@@ -6,6 +6,9 @@ var bus: CharacterBody3D
 var camera: Camera3D
 var speed_label: Label
 var gear_label: Label
+var engine_label: Label
+var fuel_label: Label
+var wheel_nodes: Array[MeshInstance3D] = []
 var throttle_pressed := false
 var brake_pressed := false
 var steer_left_pressed := false
@@ -16,6 +19,7 @@ var active_touches: Dictionary = {}
 func _ready() -> void:
 	_build_world()
 	_build_bus()
+	_build_bus_details()
 	_build_camera()
 	_build_hud()
 	_build_touch_controls()
@@ -131,6 +135,69 @@ func _build_bus() -> void:
 	bus.add_child(collision)
 	add_child(bus)
 
+
+func _build_bus_details() -> void:
+	# Axle and wheel set: four large commercial-bus tyres with metallic hubs.
+	for axle_z in [-2.65, 2.55]:
+		for side in [-1.0, 1.0]:
+			var tyre := MeshInstance3D.new()
+			var tyre_mesh := CylinderMesh.new()
+			tyre_mesh.top_radius = 0.66
+			tyre_mesh.bottom_radius = 0.66
+			tyre_mesh.height = 0.34
+			tyre_mesh.radial_segments = 20
+			tyre.mesh = tyre_mesh
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.035, 0.04, 0.045)
+			rubber.roughness = 0.96
+			tyre.material_override = rubber
+			tyre.rotation.z = PI * 0.5
+			tyre.position = Vector3(side * 1.28, 0.68, axle_z)
+			bus.add_child(tyre)
+			wheel_nodes.append(tyre)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.31
+			hub_mesh.bottom_radius = 0.31
+			hub_mesh.height = 0.36
+			hub_mesh.radial_segments = 16
+			hub.mesh = hub_mesh
+			var metal := StandardMaterial3D.new()
+			metal.albedo_color = Color(0.62, 0.65, 0.68)
+			metal.metallic = 0.82
+			metal.roughness = 0.28
+			hub.material_override = metal
+			hub.rotation.z = PI * 0.5
+			hub.position = tyre.position
+			bus.add_child(hub)
+
+	# Front fascia, grille, headlamps and route-board panel.
+	_add_bus_box(Vector3(1.95, 0.34, 0.10), Vector3(0.0, 1.02, -4.17), Color(0.78, 0.78, 0.72))
+	_add_bus_box(Vector3(1.52, 0.34, 0.06), Vector3(0.0, 1.63, -4.17), Color(0.08, 0.10, 0.12))
+	_add_bus_box(Vector3(1.62, 0.24, 0.07), Vector3(0.0, 3.95, -3.18), Color(0.94, 0.76, 0.22))
+	for side in [-1.0, 1.0]:
+		_add_bus_box(Vector3(0.42, 0.28, 0.12), Vector3(side * 0.88, 1.28, -4.18), Color(0.94, 0.91, 0.72))
+		_add_bus_box(Vector3(0.14, 0.16, 0.14), Vector3(side * 1.16, 0.92, -4.18), Color(0.82, 0.12, 0.04))
+		_add_bus_box(Vector3(0.12, 0.18, 0.38), Vector3(side * 1.35, 2.42, -1.0), Color(0.025, 0.03, 0.035))
+	# Indian intercity livery stripe and side window pillars.
+	for side in [-1.0, 1.0]:
+		_add_bus_box(Vector3(0.035, 0.18, 7.45), Vector3(side * 1.255, 1.35, 0.0), Color(0.96, 0.72, 0.12))
+		for z in [-2.2, -0.8, 0.6, 2.0]:
+			_add_bus_box(Vector3(0.04, 1.0, 0.07), Vector3(side * 1.19, 3.18, z), Color(0.18, 0.20, 0.22))
+
+func _add_bus_box(size: Vector3, local_position: Vector3, color: Color) -> void:
+	var part := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.18
+	material.roughness = 0.42
+	part.material_override = material
+	part.position = local_position
+	bus.add_child(part)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "ChaseCamera"
@@ -158,6 +225,14 @@ func _build_hud() -> void:
 	gear_label.text = "GEAR D"
 	gear_label.add_theme_font_size_override("font_size", 18)
 	stack.add_child(gear_label)
+	engine_label = Label.new()
+	engine_label.text = "ENGINE 650 RPM"
+	engine_label.add_theme_font_size_override("font_size", 15)
+	stack.add_child(engine_label)
+	fuel_label = Label.new()
+	fuel_label.text = "FUEL 260 L"
+	fuel_label.add_theme_font_size_override("font_size", 15)
+	stack.add_child(fuel_label)
 
 func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float) -> void:
 	var button := Button.new()
@@ -240,6 +315,8 @@ func _physics_process(delta: float) -> void:
 	speed_kmh = abs(bus.velocity.dot(-bus.global_transform.basis.z)) * 3.6
 	speed_label.text = "%d km/h" % roundi(speed_kmh)
 	gear_label.text = "GEAR %s" % bus.current_gear
+	engine_label.text = "ENGINE %d RPM" % roundi(bus.engine_rpm)
+	fuel_label.text = "FUEL %d L" % roundi(bus.fuel_litres)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(bus) or not is_instance_valid(camera):
@@ -247,6 +324,8 @@ func _process(delta: float) -> void:
 	var target := bus.global_position + bus.global_transform.basis * Vector3(0.0, 7.0, 15.0)
 	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
 	camera.look_at(bus.global_position + bus.global_transform.basis * Vector3(0.0, 2.1, -5.0), Vector3.UP)
+	for wheel in wheel_nodes:
+		wheel.rotate_object_local(Vector3.RIGHT, bus.longitudinal_speed * delta / 0.66)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
