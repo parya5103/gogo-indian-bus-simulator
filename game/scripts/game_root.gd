@@ -138,7 +138,7 @@ func _build_camera() -> void:
 	camera.fov = 72.0
 	camera.position = Vector3(0.0, 7.5, 15.5)
 	add_child(camera)
-	camera.look_at(bus.global_position + Vector3(0.0, 1.8, -5.0), Vector3.UP)
+	camera.look_at(bus.global_position + bus.global_transform.basis * Vector3(0.0, 1.8, -5.0), Vector3.UP)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -159,7 +159,7 @@ func _build_hud() -> void:
 	gear_label.add_theme_font_size_override("font_size", 18)
 	stack.add_child(gear_label)
 
-func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float, action: String) -> void:
+func _make_hold_button(parent: Control, title: String, anchor_left: float, anchor_top: float, anchor_right: float, anchor_bottom: float) -> void:
 	var button := Button.new()
 	button.text = title
 	button.anchor_left = anchor_left
@@ -173,9 +173,6 @@ func _make_hold_button(parent: Control, title: String, anchor_left: float, ancho
 	button.add_theme_font_size_override("font_size", 22)
 	button.focus_mode = Control.FOCUS_NONE
 	parent.add_child(button)
-	button.button_down.connect(func(): _set_control(action, true))
-	button.button_up.connect(func(): _set_control(action, false))
-	button.mouse_exited.connect(func(): _set_control(action, false))
 
 func _build_touch_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -185,10 +182,10 @@ func _build_touch_controls() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
-	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96, "left")
-	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96, "right")
-	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96, "brake")
-	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96, "throttle")
+	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96)
+	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96)
+	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96)
+	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 
 func _action_at_screen_position(position: Vector2) -> String:
 	var viewport_size := get_viewport().get_visible_rect().size
