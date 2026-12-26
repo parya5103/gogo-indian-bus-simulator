@@ -1,0 +1,63 @@
+name: Build and validate geographic world tiles
+
+on:
+  push:
+    branches:
+      - build/map-tile-data-pipeline
+    paths:
+      - "public/data/**"
+      - "src/world/world-tiling.js"
+      - "src/world/tile-manifest-validation.js"
+      - "scripts/build-world-tiles.mjs"
+      - "scripts/validate-world-tiles.mjs"
+      - "package.json"
+      - ".github/workflows/build-world-tiles.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-tile-data-build
+  cancel-in-progress: true
+
+jobs:
+  build-tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build geographic tiles
+        run: npm run map:tiles
+      - name: Validate every generated tile
+        run: npm run validate:tiles
+      - name: Report generated map footprint
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, stat } from 'node:fs/promises';
+          const manifest = JSON.parse(await readFile('public/data/world-tiles-manifest.json', 'utf8'));
+          const totalBytes = manifest.tiles.reduce((sum, tile) => sum + tile.bytes, 0);
+          const largest = [...manifest.tiles].sort((a, b) => b.bytes - a.bytes).slice(0, 10);
+          console.log(JSON.stringify({
+            tiles: manifest.tiles.length,
+            uniqueSourceFeatures: manifest.featureCount,
+            totalUncompressedBytes: totalBytes,
+            largestTiles: largest.map(({ id, bytes, featureCount }) => ({ id, bytes, featureCount })),
+          }, null, 2));
+          NODE
+      - name: Upload generated tile dataset for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: mp-west-geographic-tiles
+          path: |
+            public/data/world-tiles-manifest.json
+            public/data/tiles/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 7
