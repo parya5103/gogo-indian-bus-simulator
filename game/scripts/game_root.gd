@@ -9,6 +9,7 @@ var gear_label: Label
 var engine_label: Label
 var fuel_label: Label
 var camera_mode := 0
+var steering_wheel_node: MeshInstance3D
 var wheel_nodes: Array[MeshInstance3D] = []
 var throttle_pressed := false
 var brake_pressed := false
@@ -224,7 +225,8 @@ func _build_cockpit() -> void:
 	_add_bus_box(Vector3(2.05, 0.28, 1.05), Vector3(0.0, 2.15, -2.95), Color(0.075, 0.085, 0.095))
 	_add_bus_box(Vector3(1.92, 0.12, 0.22), Vector3(0.0, 2.28, -3.52), Color(0.16, 0.17, 0.18))
 	_add_bus_box(Vector3(0.78, 0.22, 0.16), Vector3(0.0, 2.0, -3.48), Color(0.12, 0.13, 0.14))
-	var steering_wheel := MeshInstance3D.new()
+	steering_wheel_node = MeshInstance3D.new()
+	var steering_wheel := steering_wheel_node
 	var wheel_mesh := TorusMesh.new()
 	wheel_mesh.inner_radius = 0.29
 	wheel_mesh.outer_radius = 0.34
@@ -404,6 +406,8 @@ func _process(delta: float) -> void:
 	camera.look_at(bus.global_position + bus.global_transform.basis * look_target, Vector3.UP)
 	for wheel in wheel_nodes:
 		wheel.rotate_object_local(Vector3.RIGHT, bus.longitudinal_speed * delta / 0.66)
+	if is_instance_valid(steering_wheel_node):
+		steering_wheel_node.rotation.z = -bus.steering_angle * 1.8
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
