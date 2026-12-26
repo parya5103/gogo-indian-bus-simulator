@@ -6,7 +6,7 @@ const ROAD_LABELS = new Set(['motorway', 'trunk', 'primary', 'secondary']);
 
 function featureCategory(properties = {}) {
   if (properties.amenity === 'fuel') return 'fuel';
-  if (typeof properties.highway === 'string' && ROAD_LABELS.has(properties.highway) && typeof properties.name === 'string') return 'road';
+  if (typeof properties.highway === 'string' && ROAD_LABELS.has(properties.highway) && (typeof properties.name === 'string' || typeof properties.ref === 'string')) return 'road';
   if (typeof properties.place === 'string' && SETTLEMENTS.has(properties.place)) return 'settlement';
   if (properties.highway === 'bus_stop' || properties.public_transport === 'platform') return 'bus_stop';
   if (typeof properties.amenity === 'string' && FOOD.has(properties.amenity)) return 'food';
@@ -40,7 +40,12 @@ export function getWorldPOIs(geojson) {
   for (const feature of geojson.features) {
     const properties = feature?.properties || {};
     const category = featureCategory(properties);
-    const name = typeof properties.name === 'string' ? properties.name.trim() : '';
+    const mappedName = typeof properties.name === 'string' ? properties.name.trim() : '';
+    // Use only names explicitly present in OSM. Fuel sites often carry a brand
+    // or operator instead of a separate name; named highways may carry a route ref.
+    const name = mappedName
+      || (category === 'fuel' ? String(properties.brand || properties.operator || '').trim() : '')
+      || (category === 'road' ? String(properties.ref || '').trim() : '');
     if (!category || !name) continue;
     const coordinate = centerOf(feature.geometry);
     if (!coordinate || !Number.isFinite(coordinate[0]) || !Number.isFinite(coordinate[1])) continue;
@@ -54,7 +59,7 @@ export function getWorldPOIs(geojson) {
       category,
       placeType: properties.place || '',
       amenity: properties.amenity || '',
-      brand: properties.brand || properties.operator || '',
+      brand: properties.operator || properties.brand || '',
       x,
       z,
       lon: coordinate[0],

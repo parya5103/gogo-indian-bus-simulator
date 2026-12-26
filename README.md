@@ -5,7 +5,8 @@ An open-world Indian bus driving game for browsers, with an Android wrapper plan
 ## Current prototype
 
 - Three.js 3D scene with an animated 12 m CC0 city bus model (wheels/doors) and project-controlled headlights, brake lights and indicators
-- Real mapped roads and named places from OpenStreetMap: cities, towns, villages, hamlets, road geometry, fuel stations, bus stops and food stops
+- Real mapped roads and named places from OpenStreetMap: cities, towns, villages, hamlets, road geometry, fuel stations (including OSM brand/operator-only entries), bus stops and food stops
+- Major roads show their mapped route reference (for example NH numbers) when a separate road name is not present; no names are invented
 - Real fuel-station markers use mapped OSM amenity=fuel features; refuelling is enabled only at a mapped station
 - Settlement names appear over the mapped world; location HUD updates as the bus travels
 - Route missions are generated from connected OSM road graph paths between named settlements (one-way restrictions are respected)
