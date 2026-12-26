@@ -370,6 +370,7 @@ func _build_touch_controls() -> void:
 	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96)
 	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 	_make_hold_button(root, "REVERSE", 0.43, 0.78, 0.57, 0.96)
+	_make_hold_button(root, "HANDBRAKE", 0.58, 0.78, 0.71, 0.96)
 	_make_hold_button(root, "VIEW", 0.88, 0.03, 0.99, 0.16)
 
 func _action_at_screen_position(position: Vector2) -> String:
@@ -385,6 +386,8 @@ func _action_at_screen_position(position: Vector2) -> String:
 		return "right"
 	if point.x >= 0.43 and point.x < 0.57:
 		return "reverse"
+	if point.x >= 0.58 and point.x < 0.71:
+		return "handbrake"
 	if point.x >= 0.72 and point.x < 0.86:
 		return "brake"
 	if point.x >= 0.86:
@@ -427,7 +430,8 @@ func _physics_process(delta: float) -> void:
 	if steer_right_pressed or Input.is_action_pressed("steer_right"):
 		steering += 1.0
 	bus.set_reverse(active_touches.values().has("reverse"))
-	bus.set_drive_input(throttle, brake, steering)
+	var handbrake := 1.0 if active_touches.values().has("handbrake") else 0.0
+	bus.set_drive_input(throttle, brake, steering, handbrake)
 	bus.physics_step(delta)
 	speed_kmh = abs(bus.velocity.dot(-bus.global_transform.basis.z)) * 3.6
 	speed_label.text = "%d km/h" % roundi(speed_kmh)
