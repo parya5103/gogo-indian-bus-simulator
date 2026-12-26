@@ -24,3 +24,7 @@ test('regional feature collections merge without duplicate OSM IDs', () => {
   const merged = mergeFeatureCollections([{features:[feature]},{features:[feature,{id:'node/2',properties:{name:'Town'},geometry:{type:'Point',coordinates:[75,22]}}]}]);
   assert.equal(merged.features.length,2);
 });
+
+test('does not preload overlapping adjacent chunks while the bus remains inside a loaded region', () => {
+  assert.deepEqual(selectRegionsToLoad(regions, 22.72, 75.86, ['indore']), []);
+});
