@@ -1,6 +1,8 @@
 // 0.1 m grid: OSM ways sharing a node carry identical coordinates, so exact
 // key matching is enough to find intersections.
 const KEY_SCALE = 10;
+const EDGE_GRID_SIZE = 128;
+const edgeCellKey = (x, z) => `${x}:${z}`;
 
 const keyOf = (x, z) => `${Math.round(x * KEY_SCALE)}:${Math.round(z * KEY_SCALE)}`;
 
@@ -66,7 +68,7 @@ export function buildRoadGraph(segments) {
     }
   });
 
-  return { nodes, edges, segments };
+  return { nodes, edges, segments, spatialIndex: buildEdgeSpatialIndex(edges) };
 }
 
 // Position and heading at arc length s (clamped) along an edge polyline.
@@ -93,6 +95,74 @@ export function pointAt(edge, s) {
   return { x, z, heading: 0 };
 }
 
+function buildEdgeSpatialIndex(edges) {
+  const cells = new Map();
+  edges.forEach((edge) => {
+    let travelled = 0;
+    for (let i = 1; i < edge.points.length; i++) {
+      const [ax, az] = edge.points[i - 1];
+      const [bx, bz] = edge.points[i];
+      const length = Math.hypot(bx - ax, bz - az);
+      if (!length) continue;
+      const record = { id: `${edge.id}:${i}`, edge, ax, az, bx, bz, startS: travelled, length };
+      const minX = Math.floor(Math.min(ax, bx) / EDGE_GRID_SIZE);
+      const maxX = Math.floor(Math.max(ax, bx) / EDGE_GRID_SIZE);
+      const minZ = Math.floor(Math.min(az, bz) / EDGE_GRID_SIZE);
+      const maxZ = Math.floor(Math.max(az, bz) / EDGE_GRID_SIZE);
+      for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+          const key = edgeCellKey(gx, gz);
+          let list = cells.get(key);
+          if (!list) { list = []; cells.set(key, list); }
+          list.push(record);
+        }
+      }
+      travelled += length;
+    }
+  });
+  return { cellSize: EDGE_GRID_SIZE, cells };
+}
+
+function nearestEdgeIndexed(graph, x, z) {
+  const index = graph.spatialIndex;
+  const cx = Math.floor(x / index.cellSize);
+  const cz = Math.floor(z / index.cellSize);
+  const seen = new Set();
+  let best = null;
+  let bestDistance = Infinity;
+  let bestS = 0;
+
+  // Expand cell rings only while the current nearest candidate is not closer
+  // than the minimum possible distance to any unvisited ring.
+  for (let ring = 0; ring <= 32; ring++) {
+    for (let dx = -ring; dx <= ring; dx++) {
+      for (let dz = -ring; dz <= ring; dz++) {
+        if (ring > 0 && Math.abs(dx) !== ring && Math.abs(dz) !== ring) continue;
+        const records = index.cells.get(edgeCellKey(cx + dx, cz + dz));
+        if (!records) continue;
+        for (const record of records) {
+          if (seen.has(record.id)) continue;
+          seen.add(record.id);
+          const distance = distanceToSegment(x, z, record.ax, record.az, record.bx, record.bz);
+          if (distance < bestDistance) {
+            const vx = record.bx - record.ax;
+            const vz = record.bz - record.az;
+            const lengthSq = record.length * record.length;
+            const t = lengthSq > 0
+              ? Math.min(1, Math.max(0, ((x - record.ax) * vx + (z - record.az) * vz) / lengthSq))
+              : 0;
+            bestDistance = distance;
+            best = record.edge;
+            bestS = record.startS + t * record.length;
+          }
+        }
+      }
+    }
+    if (best && (ring === 0 ? bestDistance === 0 : bestDistance < ring * index.cellSize)) break;
+  }
+  return best ? { edge: best, s: bestS, distance: bestDistance } : null;
+}
+
 function distanceToSegment(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;
   const lengthSq = dx * dx + dz * dz;
@@ -104,6 +174,7 @@ function distanceToSegment(px, pz, ax, az, bx, bz) {
 
 // Nearest road edge to a world point, with arc length along that edge.
 export function nearestEdge(graph, x, z) {
+  if (graph?.spatialIndex) return nearestEdgeIndexed(graph, x, z);
   let best = null;
   let bestDistance = Infinity;
   let bestS = 0;
