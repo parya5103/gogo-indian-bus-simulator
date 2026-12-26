@@ -37,7 +37,7 @@ export function getQualityProfile({
   viewportWidth = 390,
 } = {}) {
   const memory = Number.isFinite(deviceMemory) ? deviceMemory : 4;
-  const cores = Number.isFinite(hardwareConcurrency) ? hardwareConcurrency : 4;
+  const cores = Number.isFinite(hardwareConcurrency) ? hardwareConcurrency : 6;
   const width = Number.isFinite(viewportWidth) ? viewportWidth : 390;
 
   let tier = 'medium';
