@@ -5,7 +5,7 @@ The product target is a native Android bus simulator. Browser deployment is not 
 ## Engine decision
 Godot 4 is selected for the native project because it is open-source, supports 3D mobile rendering and has a direct Android export pipeline. The existing Three.js implementation is retained as a reference source for researched map data and gameplay rules, not as the final runtime.
 
-## Phase 1 — Native foundation (current)
+## Phase 1 — Native foundation (baseline delivered; device validation deferred)
 - Godot project opens and imports in headless CI.
 - Android debug APK exports reproducibly in GitHub Actions.
 - Landscape, immersive mode, touch throttle/brake/steering, camera follow and app-focus input reset.
