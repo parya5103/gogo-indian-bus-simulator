@@ -21,6 +21,8 @@ const LATERAL_GRIP := 5.8
 const GRAVITY := 18.0
 
 var current_gear := "D1"
+var transmission_mode := "automatic"
+var clutch_input := 0.0
 var gear_index := 0
 var engine_rpm := ENGINE_IDLE_RPM
 var throttle_input := 0.0
@@ -51,14 +53,17 @@ func physics_step(delta: float) -> void:
 	var ratio: float = GEAR_RATIOS[gear_index]
 	var wheel_rpm := absf(longitudinal_speed) * 60.0 / (TAU * 0.52)
 	var target_rpm := maxf(ENGINE_IDLE_RPM, wheel_rpm * ratio * FINAL_DRIVE)
+	if clutch_input >= 0.5:
+		target_rpm = ENGINE_IDLE_RPM + throttle_input * (ENGINE_REDLINE_RPM - ENGINE_IDLE_RPM) * 0.75
 	engine_rpm = move_toward(engine_rpm, clampf(target_rpm + throttle_input * 360.0, ENGINE_IDLE_RPM, ENGINE_REDLINE_RPM), 1800.0 * dt)
 	engine_load = throttle_input * _torque_factor(engine_rpm)
 
 	var drive_force := 0.0
-	if _reverse_selected:
-		drive_force = -engine_load * 1.55
-	else:
-		drive_force = engine_load * 3.1 * ratio / GEAR_RATIOS[0]
+	if clutch_input < 0.5:
+		if _reverse_selected:
+			drive_force = -engine_load * 1.55
+		else:
+			drive_force = engine_load * 3.1 * ratio / GEAR_RATIOS[0]
 
 	var resistance := ROLLING_RESISTANCE + AERO_DRAG * longitudinal_speed * longitudinal_speed
 	var braking := SERVICE_BRAKE * brake_input + HANDBRAKE_DECEL * handbrake_input
@@ -76,7 +81,10 @@ func physics_step(delta: float) -> void:
 	if _reverse_selected:
 		current_gear = "R"
 	elif longitudinal_speed > 0.3:
-		_auto_shift()
+		if transmission_mode == "automatic":
+			_auto_shift()
+		else:
+			current_gear = "D%d" % (gear_index + 1)
 	else:
 		if absf(longitudinal_speed) <= 0.3 and throttle_input < 0.05:
 			gear_index = 0
@@ -101,6 +109,29 @@ func physics_step(delta: float) -> void:
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	fuel_litres = maxf(0.0, fuel_litres - (0.000018 + throttle_input * 0.00012) * dt * 60.0)
+
+func set_transmission_mode(mode: String) -> void:
+	if mode != "automatic" and mode != "manual":
+		return
+	transmission_mode = mode
+	current_gear = "R" if _reverse_selected else ("D%d" % (gear_index + 1))
+
+func set_clutch_input(value: float) -> void:
+	clutch_input = clampf(value, 0.0, 1.0)
+
+func shift_up() -> bool:
+	if transmission_mode != "manual" or clutch_input < 0.5 or gear_index >= GEAR_RATIOS.size() - 1:
+		return false
+	gear_index += 1
+	current_gear = "D%d" % (gear_index + 1)
+	return true
+
+func shift_down() -> bool:
+	if transmission_mode != "manual" or clutch_input < 0.5 or gear_index <= 0:
+		return false
+	gear_index -= 1
+	current_gear = "D%d" % (gear_index + 1)
+	return true
 
 func _torque_factor(rpm: float) -> float:
 	var normalized := clampf((rpm - ENGINE_IDLE_RPM) / (ENGINE_REDLINE_RPM - ENGINE_IDLE_RPM), 0.0, 1.0)
