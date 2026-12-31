@@ -119,7 +119,7 @@ static func _build_highway(root: Node3D) -> void:
 		_mesh_box(root, "BrokenCentreLine_%d" % abs(z), Vector3(0.16, 0.028, 7.0), Vector3(0.0, 0.073, float(z)), line)
 	# Crash barriers and evenly spaced supports are deliberately batched into long runs.
 	for side in [-1.0, 1.0]:
-		var x := side * 8.2
+		var x: float = float(side) * 8.2
 		_mesh_box(root, "WBeamGuardrail", Vector3(0.16, 0.34, 900.0), Vector3(x, 0.65, -420.0), concrete)
 		for z in range(-860, 35, 12):
 			_mesh_box(root, "GuardrailPost", Vector3(0.12, 0.72, 0.12), Vector3(x, 0.34, float(z)), concrete)
@@ -155,7 +155,7 @@ static func _build_roadside_vegetation(root: Node3D) -> void:
 	for i in range(54):
 		var z := -18.0 - float(i) * 16.0
 		for side in [-1.0, 1.0]:
-			var x := side * (15.0 + float((i * 7) % 11))
+			var x: float = float(side) * (15.0 + float((i * 7) % 11))
 			var height := 2.5 + float((i * 3) % 5) * 0.35
 			trunks.append(Transform3D(Basis().scaled(Vector3(1.0, height / 2.8, 1.0)), Vector3(x, height * 0.5, z + float((i % 3) * 4))))
 			crowns.append(Transform3D(Basis().scaled(Vector3(2.0 + float(i % 3) * 0.35, 2.0, 2.0 + float(i % 4) * 0.3)), Vector3(x, height + 1.4, z + float((i % 3) * 4))))
