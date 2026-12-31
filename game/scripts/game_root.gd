@@ -394,8 +394,12 @@ func _build_touch_controls() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
+	_make_hold_button(root, "GEAR -", 0.15, 0.03, 0.28, 0.16)
+	_make_hold_button(root, "GEAR +", 0.29, 0.03, 0.42, 0.16)
+	_make_hold_button(root, "AUTO/MAN", 0.43, 0.03, 0.54, 0.16)
 	_make_hold_button(root, "◀", 0.02, 0.69, 0.14, 0.96)
 	_make_hold_button(root, "▶", 0.15, 0.69, 0.27, 0.96)
+	_make_hold_button(root, "CLUTCH", 0.29, 0.78, 0.42, 0.96)
 	_make_hold_button(root, "BRAKE", 0.72, 0.69, 0.85, 0.96)
 	_make_hold_button(root, "ACCEL", 0.86, 0.69, 0.99, 0.96)
 	_make_hold_button(root, "REVERSE", 0.43, 0.78, 0.57, 0.96)
@@ -408,6 +412,12 @@ func _action_at_screen_position(position: Vector2) -> String:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var point := Vector2(position.x / viewport_size.x, position.y / viewport_size.y)
 	if point.y < 0.18:
+		if point.x >= 0.15 and point.x < 0.28:
+			return "gear_down"
+		if point.x >= 0.29 and point.x < 0.42:
+			return "gear_up"
+		if point.x >= 0.43 and point.x < 0.54:
+			return "transmission"
 		if point.x >= 0.86:
 			return "camera"
 		if point.x >= 0.70 and point.x < 0.84:
@@ -420,6 +430,8 @@ func _action_at_screen_position(position: Vector2) -> String:
 		return "left"
 	if point.x < 0.29:
 		return "right"
+	if point.x >= 0.29 and point.x < 0.42:
+		return "clutch"
 	if point.x >= 0.43 and point.x < 0.57:
 		return "reverse"
 	if point.x >= 0.58 and point.x < 0.71:
@@ -446,6 +458,13 @@ func _input(event: InputEvent) -> void:
 				headlights_enabled = not headlights_enabled
 				for headlight in headlight_nodes:
 					headlight.visible = headlights_enabled
+			elif action == "transmission":
+				var next_mode := "manual" if bus.transmission_mode == "automatic" else "automatic"
+				bus.set_transmission_mode(next_mode)
+			elif action == "gear_up":
+				bus.shift_up()
+			elif action == "gear_down":
+				bus.shift_down()
 			elif action == "hazards":
 				hazards_enabled = not hazards_enabled
 			elif action != "":
@@ -473,11 +492,13 @@ func _physics_process(delta: float) -> void:
 		steering += 1.0
 	bus.set_reverse(active_touches.values().has("reverse"))
 	var handbrake := 1.0 if active_touches.values().has("handbrake") else 0.0
+	var clutch := 1.0 if active_touches.values().has("clutch") else 0.0
+	bus.set_clutch_input(clutch)
 	bus.set_drive_input(throttle, brake, steering, handbrake)
 	bus.physics_step(delta)
 	speed_kmh = abs(bus.velocity.dot(-bus.global_transform.basis.z)) * 3.6
 	speed_label.text = "%d km/h" % roundi(speed_kmh)
-	gear_label.text = "GEAR %s" % bus.current_gear
+	gear_label.text = "%s  %s" % [bus.transmission_mode.to_upper(), bus.current_gear]
 	engine_label.text = "ENGINE %d RPM" % roundi(bus.engine_rpm)
 	fuel_label.text = "FUEL %d L" % roundi(bus.fuel_litres)
 
