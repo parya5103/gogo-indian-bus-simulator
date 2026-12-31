@@ -106,6 +106,8 @@ func _run_tests() -> void:
 	if not _check(bus.gear_index == 1 and bus.current_gear == "D2", "Manual upshift must select second gear"):
 		return
 	bus.set_clutch_input(0.0)
+	if not _check(not bus.shift_up(), "Manual upshift must be rejected when clutch is released"):
+		return
 	bus.set_drive_input(1.0, 0.0, 0.0)
 	for _i in range(180):
 		bus.physics_step(1.0 / 60.0)
