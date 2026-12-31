@@ -115,8 +115,9 @@ static func _build_highway(root: Node3D) -> void:
 	_mesh_box(root, "RightGravelShoulder", Vector3(2.0, 0.12, 900.0), Vector3(7.0, -0.035, -420.0), shoulder)
 	for x in [-5.65, 5.65]:
 		_mesh_box(root, "SolidRoadEdge", Vector3(0.13, 0.025, 900.0), Vector3(x, 0.071, -420.0), edge_line)
-	for z in range(-865, 35, 18):
-		_mesh_box(root, "BrokenCentreLine_%d" % abs(z), Vector3(0.16, 0.028, 7.0), Vector3(0.0, 0.073, float(z)), line)
+	for lane_x in [-2.0, 2.0]:
+		for z in range(-865, 35, 18):
+			_mesh_box(root, "BrokenLaneLine_%s_%d" % [str(lane_x), abs(z)], Vector3(0.16, 0.028, 7.0), Vector3(lane_x, 0.073, float(z)), line)
 	# Crash barriers and evenly spaced supports are deliberately batched into long runs.
 	for side in [-1.0, 1.0]:
 		var x: float = float(side) * 8.2
@@ -172,12 +173,12 @@ static func _build_landmarks(root: Node3D) -> void:
 		_mesh_box(root, "HighwaySignBoard", Vector3(3.8, 1.45, 0.14), Vector3(9.8, 4.05, z), sign_face)
 		var label := Label3D.new()
 		label.name = "RouteSignText"
-		label.text = ["INDORE  68 KM", "DHAR  42 KM", "BARWANI  96 KM", "MP STATE HIGHWAY"][i]
+		label.text = ["INDORE • MADHYA PRADESH", "DHAR • MADHYA PRADESH", "BARWANI • MADHYA PRADESH", "MADHYA PRADESH HIGHWAY"][i]
 		label.font_size = 40
 		label.pixel_size = 0.006
 		label.modulate = Color(0.98, 0.95, 0.82)
 		label.position = Vector3(9.72, 4.05, z - 0.09)
-		label.rotation.y = PI * 0.5
+		label.rotation.y = -PI * 0.5
 		root.add_child(label)
 	# A small roadside dhaba / bus stop cluster makes the road read as lived-in India.
 	_add_building(root, "HighwayDhaba", Vector3(-18.0, 0.0, -155.0), Color(0.75, 0.48, 0.22))
