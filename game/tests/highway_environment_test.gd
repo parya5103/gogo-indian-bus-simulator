@@ -8,7 +8,6 @@ func _initialize() -> void:
 func _run() -> void:
 	var root := Node3D.new()
 	HighwayEnvironment.build(root)
-	root.add_child_to_group("test_world")
 	if not _check(root.get_node_or_null("NH_ThreeLane_Asphalt") is MeshInstance3D, "highway asphalt mesh must exist"):
 		return
 	if not _check(root.get_node_or_null("GroundCollision") is StaticBody3D, "terrain collision body must exist"):
