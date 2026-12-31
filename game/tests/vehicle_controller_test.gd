@@ -96,5 +96,29 @@ func _run_tests() -> void:
 	if not _check(absf(bus.longitudinal_speed) < 0.05, "Coasting must settle at rest"):
 		return
 
+	# Manual transmission must require clutch input to shift and must not auto-shift.
+	bus.set_drive_input(0.0, 0.0, 0.0)
+	bus.set_reverse(false)
+	bus.set_transmission_mode("manual")
+	bus.set_clutch_input(1.0)
+	if not _check(bus.shift_up(), "Manual upshift must succeed with clutch depressed"):
+		return
+	if not _check(bus.gear_index == 1 and bus.current_gear == "D2", "Manual upshift must select second gear"):
+		return
+	bus.set_clutch_input(0.0)
+	bus.set_drive_input(1.0, 0.0, 0.0)
+	for _i in range(180):
+		bus.physics_step(1.0 / 60.0)
+	if not _check(bus.gear_index == 1, "Manual transmission must not change gear automatically"):
+		return
+	bus.set_clutch_input(1.0)
+	if not _check(bus.shift_down(), "Manual downshift must succeed with clutch depressed"):
+		return
+	if not _check(bus.gear_index == 0, "Manual downshift must return to first gear"):
+		return
+	bus.set_transmission_mode("automatic")
+	if not _check(bus.transmission_mode == "automatic", "Automatic mode must be selectable again"):
+		return
+
 	print("PASS: reverse, service brake, handbrake and coast-stop tests")
 	quit(0)
