@@ -511,7 +511,7 @@ func _process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-4.0 * delta))
 	camera.look_at(bus.global_position + bus.global_transform.basis * look_target, Vector3.UP)
 	for wheel in wheel_nodes:
-		wheel.rotate_object_local(Vector3.UP, bus.longitudinal_speed * delta / 0.66)
+		wheel.rotate_object_local(Vector3.RIGHT, bus.longitudinal_speed * delta / 0.66)
 	var indicator_on := hazards_enabled and int(Time.get_ticks_msec() / 500) % 2 == 0
 	for indicator in indicator_nodes:
 		indicator.visible = indicator_on
